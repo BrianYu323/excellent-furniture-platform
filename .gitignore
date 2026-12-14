@@ -1,0 +1,29 @@
+# Dependencies & Package Managers
+node_modules/
+.pnpm-store/
+
+# Build & Cache Outputs
+dist/
+.next/
+.turbo/
+out/
+coverage/
+
+# Environment Files
+.env
+.env.local
+.env.*.local
+apps/*/.env
+apps/*/.env.local
+!.env.example
+!apps/*/.env.example
+
+# Raw Client Reference PDFs (Privacy Rule)
+docs/reference/
+
+# Logs & OS Files
+*.log
+npm-debug.log*
+pnpm-debug.log*
+.DS_Store
+Thumbs.db

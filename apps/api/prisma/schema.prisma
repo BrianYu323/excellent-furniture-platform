@@ -1,0 +1,275 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  STAFF
+}
+
+enum ProductStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+}
+
+enum DocType {
+  QUOTATION
+  INVOICE
+  RECEIPT
+}
+
+enum DocStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  REJECTED
+  CONVERTED
+  PAID
+  VOID
+}
+
+enum LineItemType {
+  PRODUCT
+  SERVICE
+  NOTE
+}
+
+enum AiJobType {
+  PRODUCT_DRAFT_FROM_MEDIA
+  RFQ_PARSE_TO_DOCUMENT
+}
+
+enum AiJobStatus {
+  QUEUED
+  PROCESSING
+  SUCCEEDED
+  FAILED
+  DEAD_LETTER
+}
+
+enum InquiryStatus {
+  NEW
+  REVIEWED
+  QUOTED
+  ARCHIVED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String   @map("password_hash")
+  role         UserRole @default(STAFF)
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  createdDocuments Document[] @relation("DocumentCreator")
+  aiJobs           AiJob[]
+
+  @@map("users")
+}
+
+model CompanyProfile {
+  id                   String   @id @default(cuid())
+  code                 String   @unique @default("DEFAULT")
+  nameEn               String   @map("name_en")
+  nameLegalEn          String   @map("name_legal_en")
+  nameZh               String   @map("name_zh")
+  chopTextEn           String   @map("chop_text_en")
+  phone                String
+  addressEn            String   @map("address_en")
+  currency             String   @default("HKD")
+  currencyNote         String   @map("currency_note")
+  defaultValidityTerms String   @map("default_validity_terms")
+  defaultDeliveryTerms String   @map("default_delivery_terms")
+  defaultPaymentTerms  String   @map("default_payment_terms")
+  authorizedSignLabel  String   @map("authorized_sign_label")
+  customerAcceptLabel  String   @map("customer_accept_label")
+  customerSignLabel    String   @map("customer_sign_label")
+  logoStorageKey       String?  @map("logo_storage_key")
+  chopStorageKey       String?  @map("chop_storage_key")
+  createdAt            DateTime @default(now()) @map("created_at")
+  updatedAt            DateTime @updatedAt @map("updated_at")
+
+  @@map("company_profiles")
+}
+
+model Product {
+  id             String        @id @default(cuid())
+  sku            String        @unique
+  slug           String        @unique
+  titleEn        String        @map("title_en")
+  titleZh        String?       @map("title_zh")
+  category       String
+  descriptionEn  String        @map("description_en")
+  descriptionZh  String?       @map("description_zh")
+  dimensionsText String?       @map("dimensions_text")
+  materials      String[]      @default([])
+  colors         String[]      @default([])
+  unit           String        @default("no.")
+  unitPriceCents Int           @map("unit_price_cents")
+  status         ProductStatus @default(DRAFT)
+  imageKeys      String[]      @default([]) @map("image_keys")
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+
+  documentItems     DocumentItem[]
+  caseStudyProducts CaseStudyProduct[]
+
+  @@index([status, category])
+  @@map("products")
+}
+
+model CaseStudy {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  titleEn     String   @map("title_en")
+  titleZh     String?  @map("title_zh")
+  clientName  String?  @map("client_name")
+  location    String?
+  summaryEn   String   @map("summary_en")
+  summaryZh   String?  @map("summary_zh")
+  completedAt DateTime? @map("completed_at")
+  imageKeys   String[] @default([]) @map("image_keys")
+  isPublished Boolean  @default(false) @map("is_published")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  products CaseStudyProduct[]
+
+  @@map("case_studies")
+}
+
+model CaseStudyProduct {
+  caseStudyId String @map("case_study_id")
+  productId   String @map("product_id")
+  sortOrder   Int    @default(0) @map("sort_order")
+
+  caseStudy CaseStudy @relation(fields: [caseStudyId], references: [id], onDelete: Cascade)
+  product   Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([caseStudyId, productId])
+  @@map("case_study_products")
+}
+
+model DocumentSequence {
+  id        String   @id @default(cuid())
+  docType   DocType  @map("doc_type")
+  year      Int
+  lastValue Int      @default(0) @map("last_value")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([docType, year])
+  @@map("document_sequences")
+}
+
+model Document {
+  id                  String    @id @default(cuid())
+  docNumber           String    @unique @map("doc_number")
+  docType             DocType   @map("doc_type")
+  status              DocStatus @default(DRAFT)
+  parentDocId         String?   @map("parent_doc_id")
+  issueDate           DateTime  @default(now()) @map("issue_date")
+  salesRepName        String    @map("sales_rep_name")
+  customerName        String    @map("customer_name")
+  customerAddress     String    @map("customer_address")
+  siteAddress         String?   @map("site_address")
+  customerAttn        String?   @map("customer_attn")
+  customerTel         String?   @map("customer_tel")
+  customerEmail       String?   @map("customer_email")
+  companySnapshotJson Json      @map("company_snapshot_json")
+  subtotalCents       Int       @map("subtotal_cents")
+  discountCents       Int       @default(0) @map("discount_cents")
+  totalCents          Int       @map("total_cents")
+  validityTerms       String    @map("validity_terms")
+  deliveryTerms       String    @map("delivery_terms")
+  paymentTerms        String    @map("payment_terms")
+  notes               String?
+  pdfStorageKey       String?   @map("pdf_storage_key")
+  createdById         String?   @map("created_by_id")
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
+
+  parentDoc  Document?      @relation("DocumentChain", fields: [parentDocId], references: [id], onDelete: SetNull)
+  childDocs  Document[]     @relation("DocumentChain")
+  createdBy  User?          @relation("DocumentCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  items      DocumentItem[]
+  inquiries  Inquiry[]
+
+  @@index([docType, status])
+  @@index([parentDocId])
+  @@map("documents")
+}
+
+model DocumentItem {
+  id             String       @id @default(cuid())
+  documentId     String       @map("document_id")
+  productId      String?      @map("product_id")
+  itemType       LineItemType @map("item_type")
+  sortOrder      Int          @map("sort_order")
+  description    String
+  dimensionsText String?      @map("dimensions_text")
+  quantity       Int?
+  unit           String?
+  unitPriceCents Int?         @map("unit_price_cents")
+  lineTotalCents Int?         @map("line_total_cents")
+  createdAt      DateTime     @default(now()) @map("created_at")
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  product  Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([documentId, sortOrder])
+  @@map("document_items")
+}
+
+model AiJob {
+  id             String      @id @default(cuid())
+  jobType        AiJobType   @map("job_type")
+  status         AiJobStatus @default(QUEUED)
+  provider       String
+  model          String
+  attempts       Int         @default(0)
+  maxAttempts    Int         @default(3) @map("max_attempts")
+  inputText      String?     @map("input_text")
+  inputMediaKeys String[]    @default([]) @map("input_media_keys")
+  rawOutput      String?     @map("raw_output")
+  parsedJson     Json?       @map("parsed_json")
+  errorMessage   String?     @map("error_message")
+  createdById    String?     @map("created_by_id")
+  startedAt      DateTime?   @map("started_at")
+  completedAt    DateTime?   @map("completed_at")
+  createdAt      DateTime    @default(now()) @map("created_at")
+  updatedAt      DateTime    @updatedAt @map("updated_at")
+
+  createdBy User? @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([status, jobType])
+  @@map("ai_jobs")
+}
+
+model Inquiry {
+  id             String        @id @default(cuid())
+  status         InquiryStatus @default(NEW)
+  companyName    String?       @map("company_name")
+  contactName    String        @map("contact_name")
+  contactEmail   String?       @map("contact_email")
+  contactPhone   String?       @map("contact_phone")
+  siteAddress    String?       @map("site_address")
+  message        String
+  attachmentKeys String[]      @default([]) @map("attachment_keys")
+  linkedDocId    String?       @map("linked_doc_id")
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+
+  linkedDoc Document? @relation(fields: [linkedDocId], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@map("inquiries")
+}

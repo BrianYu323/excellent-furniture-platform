@@ -11,3 +11,5 @@ allowBuilds:
   "@nestjs/core": true
   "@swc/core": true
   "@scarf/scarf": false
+  "msgpackr-extract": true
+  "protobufjs": true

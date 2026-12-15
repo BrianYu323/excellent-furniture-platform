@@ -1,0 +1,82 @@
+import { ProductStatusSchema } from "@repo/shared";
+import { z } from "zod";
+
+const emptyToUndefined = (val: unknown) =>
+  typeof val === "string" && val.trim() === "" ? undefined : val;
+
+const optionalNullableString = z.preprocess(
+  (val) => (typeof val === "string" && val.trim() === "" ? null : val),
+  z.string().trim().min(1).nullable().optional(),
+);
+
+export const ListPublicProductsQuerySchema = z.object({
+  category: z.preprocess(emptyToUndefined, z.string().trim().min(1).optional()),
+  q: z.preprocess(emptyToUndefined, z.string().trim().min(1).optional()),
+  page: z.coerce.number().int().min(1).default(1),
+  pageSize: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+export type ListPublicProductsQuery = z.infer<typeof ListPublicProductsQuerySchema>;
+
+export const ListAdminProductsQuerySchema = ListPublicProductsQuerySchema.extend({
+  status: z.preprocess(emptyToUndefined, ProductStatusSchema.optional()),
+});
+
+export type ListAdminProductsQuery = z.infer<typeof ListAdminProductsQuerySchema>;
+
+export const CreateProductSchema = z.object({
+  sku: z.string().trim().min(1, "SKU is required").max(100),
+  slug: z.preprocess(
+    emptyToUndefined,
+    z
+      .string()
+      .trim()
+      .min(1)
+      .max(160)
+      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug must be lowercase alphanumeric with hyphens")
+      .optional(),
+  ),
+  titleEn: z.string().trim().min(1, "English title is required").max(300),
+  titleZh: optionalNullableString,
+  category: z.string().trim().min(1, "Category is required").max(120),
+  descriptionEn: z.string().trim().min(1, "English description is required").max(10000),
+  descriptionZh: optionalNullableString,
+  dimensionsText: optionalNullableString,
+  materials: z.array(z.string().trim().min(1)).default([]),
+  colors: z.array(z.string().trim().min(1)).default([]),
+  unit: z.string().trim().min(1).max(40).default("no."),
+  unitPriceCents: z.number().int("unitPriceCents must be an integer").min(0),
+  status: ProductStatusSchema.default("DRAFT"),
+});
+
+export type CreateProductInput = z.infer<typeof CreateProductSchema>;
+
+export const UpdateProductSchema = z.object({
+  sku: z.string().trim().min(1).max(100).optional(),
+  slug: z
+    .string()
+    .trim()
+    .min(1)
+    .max(160)
+    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug must be lowercase alphanumeric with hyphens")
+    .optional(),
+  titleEn: z.string().trim().min(1).max(300).optional(),
+  titleZh: optionalNullableString,
+  category: z.string().trim().min(1).max(120).optional(),
+  descriptionEn: z.string().trim().min(1).max(10000).optional(),
+  descriptionZh: optionalNullableString,
+  dimensionsText: optionalNullableString,
+  materials: z.array(z.string().trim().min(1)).optional(),
+  colors: z.array(z.string().trim().min(1)).optional(),
+  unit: z.string().trim().min(1).max(40).optional(),
+  unitPriceCents: z.number().int("unitPriceCents must be an integer").min(0).optional(),
+  status: ProductStatusSchema.optional(),
+});
+
+export type UpdateProductInput = z.infer<typeof UpdateProductSchema>;
+
+export const DeleteProductImageSchema = z.object({
+  key: z.string().trim().min(1, "Image key is required"),
+});
+
+export type DeleteProductImageInput = z.infer<typeof DeleteProductImageSchema>;

@@ -16,14 +16,17 @@ export class CreateCaseDto {
   @ApiPropertyOptional({ nullable: true, example: "Hung Hom, Kowloon" })
   location?: string | null;
 
-  @ApiProperty({ example: "Supplied and installed 40 mm acoustic glass and fabric office partitions." })
-  summaryEn!: string;
+  @ApiPropertyOptional({ nullable: true, example: "Kowloon" })
+  locationRegion?: string | null;
+
+  @ApiPropertyOptional({ nullable: true, example: "Hung Hom / To Kwa Wan" })
+  locationDistrict?: string | null;
+
+  @ApiPropertyOptional({ nullable: true, example: "Supplied and installed 40 mm acoustic glass and fabric office partitions." })
+  summaryEn?: string | null;
 
   @ApiPropertyOptional({ nullable: true })
   summaryZh?: string | null;
-
-  @ApiPropertyOptional({ nullable: true, type: String, format: "date-time" })
-  completedAt?: Date | null;
 
   @ApiPropertyOptional({ default: false })
   isPublished?: boolean;
@@ -48,14 +51,20 @@ export class UpdateCaseDto {
   @ApiPropertyOptional({ nullable: true })
   location?: string | null;
 
-  @ApiPropertyOptional()
-  summaryEn?: string;
+  @ApiPropertyOptional({ nullable: true })
+  locationRegion?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  locationDistrict?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  summaryEn?: string | null;
 
   @ApiPropertyOptional({ nullable: true })
   summaryZh?: string | null;
 
-  @ApiPropertyOptional({ nullable: true, type: String, format: "date-time" })
-  completedAt?: Date | null;
+  @ApiPropertyOptional({ nullable: true })
+  coverImageKey?: string | null;
 
   @ApiPropertyOptional()
   isPublished?: boolean;
@@ -65,4 +74,14 @@ export class UpdateCaseDto {
     description: "Replaces CaseStudyProduct rows with sortOrder = index",
   })
   productIds?: string[];
+}
+
+export class DeleteCaseImageDto {
+  @ApiProperty({ example: "cases/clx123/uuid.jpg" })
+  key!: string;
+}
+
+export class SetCaseCoverImageDto {
+  @ApiProperty({ example: "cases/clx123/uuid.jpg" })
+  key!: string;
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { getServerLocale } from "@/lib/i18n-server";
 import { SiteHeader } from "@/components/public/SiteHeader";
 import { SiteFooter } from "@/components/public/SiteFooter";
 
@@ -12,12 +13,14 @@ export const metadata: Metadata = {
     "Over 30 years supplying Hong Kong offices with modular workstations, acoustic partitions, ergonomic seating, filing storage, and turnkey commercial fit-out.",
 };
 
-export default function PublicLayout({ children }: { children: ReactNode }) {
+export default async function PublicLayout({ children }: { children: ReactNode }) {
+  const locale = await getServerLocale();
+
   return (
     <div className="flex min-h-screen flex-col bg-neutral-950 text-neutral-100">
-      <SiteHeader />
+      <SiteHeader locale={locale} />
       <main className="flex-1">{children}</main>
-      <SiteFooter />
+      <SiteFooter locale={locale} />
     </div>
   );
 }

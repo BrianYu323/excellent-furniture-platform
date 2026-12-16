@@ -30,6 +30,12 @@ import { InquiriesService } from "./inquiries.service";
 export class InquiriesController {
   constructor(private readonly inquiriesService: InquiriesService) {}
 
+  @Get("challenge")
+  @ApiOperation({ summary: "Issue a signed human-verification math challenge" })
+  getChallenge() {
+    return this.inquiriesService.createChallenge();
+  }
+
   @Post()
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: "Submit a public B2B quotation/product inquiry" })

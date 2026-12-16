@@ -25,6 +25,7 @@ import { ZodValidationPipe } from "../../common/pipes/zod-validation.pipe";
 import {
   CreateProductDto,
   DeleteProductImageDto,
+  SetProductCoverImageDto,
   UpdateProductDto,
 } from "./products.dto";
 import {
@@ -36,6 +37,8 @@ import {
   ListAdminProductsQuerySchema,
   type ListPublicProductsQuery,
   ListPublicProductsQuerySchema,
+  type SetProductCoverImageInput,
+  SetProductCoverImageSchema,
   type UpdateProductInput,
   UpdateProductSchema,
 } from "./products.schemas";
@@ -122,6 +125,17 @@ export class ProductsController {
     @UploadedFiles() files: Express.Multer.File[],
   ) {
     return this.productsService.uploadImages(id, files);
+  }
+
+  @Patch(":id/cover-image")
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: "Set the primary cover image for a product" })
+  async setCoverImage(
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(SetProductCoverImageSchema)) body: SetProductCoverImageDto,
+  ) {
+    return this.productsService.setCoverImage(id, (body as SetProductCoverImageInput).key);
   }
 
   @Delete(":id/images")

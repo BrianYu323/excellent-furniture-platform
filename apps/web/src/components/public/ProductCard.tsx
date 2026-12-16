@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, Ruler } from "lucide-react";
 import { formatHkdFromCents } from "@repo/shared";
 import type { ProductDto } from "@/lib/api";
+import { t, type SiteLocale } from "@/lib/i18n";
 import { ArchitecturalPlaceholder } from "./ArchitecturalPlaceholder";
 
 interface ProductCardProps {
@@ -17,11 +18,20 @@ interface ProductCardProps {
     | "unitPriceCents"
     | "imageUrls"
   >;
+  locale?: SiteLocale;
 }
 
-export function ProductCard({ product }: ProductCardProps) {
+export function ProductCard({ product, locale = "zh" }: ProductCardProps) {
   const coverUrl = product.imageUrls[0] ?? null;
   const href = `/products/${encodeURIComponent(product.slug || product.id)}`;
+  const primaryTitle =
+    locale === "zh" ? product.titleZh || product.titleEn : product.titleEn;
+  const secondaryTitle =
+    locale === "zh"
+      ? product.titleZh
+        ? product.titleEn
+        : null
+      : product.titleZh;
 
   return (
     <Link
@@ -32,7 +42,7 @@ export function ProductCard({ product }: ProductCardProps) {
         {coverUrl ? (
           <img
             src={coverUrl}
-            alt={product.titleEn}
+            alt={primaryTitle}
             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
           />
         ) : (
@@ -46,10 +56,10 @@ export function ProductCard({ product }: ProductCardProps) {
       <div className="flex flex-1 flex-col justify-between p-5">
         <div>
           <h3 className="line-clamp-2 text-base font-semibold text-white transition-colors group-hover:text-orange-400">
-            {product.titleEn}
+            {primaryTitle}
           </h3>
-          {product.titleZh && (
-            <p className="mt-1 line-clamp-1 text-sm text-neutral-400">{product.titleZh}</p>
+          {secondaryTitle && (
+            <p className="mt-1 line-clamp-1 text-sm text-neutral-400">{secondaryTitle}</p>
           )}
           {product.dimensionsText && (
             <p className="mt-2.5 inline-flex items-center gap-1.5 text-xs text-neutral-400">
@@ -67,7 +77,7 @@ export function ProductCard({ product }: ProductCardProps) {
             <span className="ml-1 text-xs text-neutral-400">/ {product.unit}</span>
           </div>
           <span className="inline-flex items-center gap-1 text-xs font-medium text-neutral-400 transition-colors group-hover:text-orange-400">
-            <span>詳情 / View</span>
+            <span>{t(locale, "詳情", "View")}</span>
             <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
           </span>
         </div>

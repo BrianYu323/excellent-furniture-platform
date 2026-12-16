@@ -108,15 +108,19 @@ model Product {
   titleEn        String        @map("title_en")
   titleZh        String?       @map("title_zh")
   category       String
-  descriptionEn  String        @map("description_en")
+  descriptionEn  String?       @map("description_en")
   descriptionZh  String?       @map("description_zh")
   dimensionsText String?       @map("dimensions_text")
+  heightMm       Int?          @map("height_mm")
+  lengthMm       Int?          @map("length_mm")
+  widthMm        Int?          @map("width_mm")
   materials      String[]      @default([])
   colors         String[]      @default([])
   unit           String        @default("no.")
   unitPriceCents Int           @map("unit_price_cents")
   status         ProductStatus @default(DRAFT)
   imageKeys      String[]      @default([]) @map("image_keys")
+  coverImageKey  String?       @map("cover_image_key")
   createdAt      DateTime      @default(now()) @map("created_at")
   updatedAt      DateTime      @updatedAt @map("updated_at")
 
@@ -128,19 +132,21 @@ model Product {
 }
 
 model CaseStudy {
-  id          String   @id @default(cuid())
-  slug        String   @unique
-  titleEn     String   @map("title_en")
-  titleZh     String?  @map("title_zh")
-  clientName  String?  @map("client_name")
-  location    String?
-  summaryEn   String   @map("summary_en")
-  summaryZh   String?  @map("summary_zh")
-  completedAt DateTime? @map("completed_at")
-  imageKeys   String[] @default([]) @map("image_keys")
-  isPublished Boolean  @default(false) @map("is_published")
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+  id               String   @id @default(cuid())
+  slug             String   @unique
+  titleEn          String   @map("title_en")
+  titleZh          String?  @map("title_zh")
+  clientName       String?  @map("client_name")
+  location         String?
+  locationRegion   String?  @map("location_region")
+  locationDistrict String?  @map("location_district")
+  summaryEn        String?  @map("summary_en")
+  summaryZh        String?  @map("summary_zh")
+  imageKeys        String[] @default([]) @map("image_keys")
+  coverImageKey    String?  @map("cover_image_key")
+  isPublished      Boolean  @default(false) @map("is_published")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
 
   products CaseStudyProduct[]
 

@@ -59,12 +59,41 @@ export class ProductsService {
     return fallbackSlug || `product-${randomUUID().slice(0, 8)}`;
   }
 
+  private orderImageKeysWithCover(
+    imageKeys: string[],
+    coverImageKey: string | null,
+  ): string[] {
+    if (!coverImageKey || !imageKeys.includes(coverImageKey)) {
+      return imageKeys;
+    }
+    return [coverImageKey, ...imageKeys.filter((k) => k !== coverImageKey)];
+  }
+
+  private formatDimensionsFromMm(
+    lengthMm?: number | null,
+    widthMm?: number | null,
+    heightMm?: number | null,
+  ): string | null {
+    const parts: string[] = [];
+    if (lengthMm) parts.push(`${lengthMm} L`);
+    if (widthMm) parts.push(`${widthMm} W`);
+    if (heightMm) parts.push(`${heightMm} H`);
+    if (parts.length === 0) return null;
+    return `Size : ${parts.join(" x ")} mm`;
+  }
+
   private async toProductDto(product: Product): Promise<ProductResponseDto> {
+    const orderedKeys = this.orderImageKeysWithCover(
+      product.imageKeys,
+      product.coverImageKey,
+    );
     const imageUrls = await Promise.all(
-      product.imageKeys.map((key) => this.storage.getPublicOrSignedUrl(key)),
+      orderedKeys.map((key) => this.storage.getPublicOrSignedUrl(key)),
     );
     return {
       ...product,
+      imageKeys: orderedKeys,
+      coverImageKey: product.coverImageKey ?? orderedKeys[0] ?? null,
       imageUrls,
     };
   }
@@ -166,6 +195,12 @@ export class ProductsService {
 
   async create(input: CreateProductInput): Promise<ProductResponseDto> {
     const slug = input.slug ?? this.slugify(input.titleEn, input.sku);
+    const heightMm = input.heightMm ?? null;
+    const lengthMm = input.lengthMm ?? null;
+    const widthMm = input.widthMm ?? null;
+    const dimensionsText =
+      input.dimensionsText ??
+      this.formatDimensionsFromMm(lengthMm, widthMm, heightMm);
 
     try {
       const product = await this.prisma.product.create({
@@ -175,9 +210,12 @@ export class ProductsService {
           titleEn: input.titleEn,
           titleZh: input.titleZh ?? null,
           category: input.category,
-          descriptionEn: input.descriptionEn,
+          descriptionEn: input.descriptionEn ?? null,
           descriptionZh: input.descriptionZh ?? null,
-          dimensionsText: input.dimensionsText ?? null,
+          dimensionsText,
+          heightMm,
+          lengthMm,
+          widthMm,
           materials: input.materials,
           colors: input.colors,
           unit: input.unit,
@@ -203,6 +241,23 @@ export class ProductsService {
       throw new NotFoundException(`Product "${id}" not found`);
     }
 
+    const nextHeightMm =
+      input.heightMm !== undefined ? input.heightMm : existing.heightMm;
+    const nextLengthMm =
+      input.lengthMm !== undefined ? input.lengthMm : existing.lengthMm;
+    const nextWidthMm =
+      input.widthMm !== undefined ? input.widthMm : existing.widthMm;
+    const dimsChanged =
+      input.heightMm !== undefined ||
+      input.lengthMm !== undefined ||
+      input.widthMm !== undefined;
+    const computedDimensionsText =
+      input.dimensionsText !== undefined
+        ? input.dimensionsText
+        : dimsChanged
+          ? this.formatDimensionsFromMm(nextLengthMm, nextWidthMm, nextHeightMm)
+          : undefined;
+
     try {
       const updated = await this.prisma.product.update({
         where: { id },
@@ -214,7 +269,11 @@ export class ProductsService {
           ...(input.category !== undefined ? { category: input.category } : {}),
           ...(input.descriptionEn !== undefined ? { descriptionEn: input.descriptionEn } : {}),
           ...(input.descriptionZh !== undefined ? { descriptionZh: input.descriptionZh } : {}),
-          ...(input.dimensionsText !== undefined ? { dimensionsText: input.dimensionsText } : {}),
+          ...(computedDimensionsText !== undefined ? { dimensionsText: computedDimensionsText } : {}),
+          ...(input.heightMm !== undefined ? { heightMm: input.heightMm } : {}),
+          ...(input.lengthMm !== undefined ? { lengthMm: input.lengthMm } : {}),
+          ...(input.widthMm !== undefined ? { widthMm: input.widthMm } : {}),
+          ...(input.coverImageKey !== undefined ? { coverImageKey: input.coverImageKey } : {}),
           ...(input.materials !== undefined ? { materials: input.materials } : {}),
           ...(input.colors !== undefined ? { colors: input.colors } : {}),
           ...(input.unit !== undefined ? { unit: input.unit } : {}),
@@ -289,10 +348,36 @@ export class ProductsService {
       uploadedKeys.push(key);
     }
 
+    const nextImageKeys = [...existing.imageKeys, ...uploadedKeys];
+    const nextCoverKey = existing.coverImageKey ?? nextImageKeys[0] ?? null;
+
     const updated = await this.prisma.product.update({
       where: { id },
       data: {
-        imageKeys: [...existing.imageKeys, ...uploadedKeys],
+        imageKeys: nextImageKeys,
+        coverImageKey: nextCoverKey,
+      },
+    });
+
+    return this.toProductDto(updated);
+  }
+
+  async setCoverImage(id: string, key: string): Promise<ProductResponseDto> {
+    const existing = await this.prisma.product.findUnique({ where: { id } });
+    if (!existing) {
+      throw new NotFoundException(`Product "${id}" not found`);
+    }
+
+    if (!existing.imageKeys.includes(key)) {
+      throw new NotFoundException(`Image key "${key}" is not attached to product "${id}"`);
+    }
+
+    const orderedKeys = [key, ...existing.imageKeys.filter((item) => item !== key)];
+    const updated = await this.prisma.product.update({
+      where: { id },
+      data: {
+        coverImageKey: key,
+        imageKeys: orderedKeys,
       },
     });
 
@@ -310,9 +395,15 @@ export class ProductsService {
     }
 
     const nextKeys = existing.imageKeys.filter((item) => item !== key);
+    const nextCoverKey =
+      existing.coverImageKey === key ? (nextKeys[0] ?? null) : existing.coverImageKey;
+
     const updated = await this.prisma.product.update({
       where: { id },
-      data: { imageKeys: nextKeys },
+      data: {
+        imageKeys: nextKeys,
+        coverImageKey: nextCoverKey,
+      },
     });
 
     if (this.storage.isConfigured()) {

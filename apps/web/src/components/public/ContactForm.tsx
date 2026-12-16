@@ -1,12 +1,26 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { AlertCircle, CheckCircle2, Loader2, Send } from "lucide-react";
-import { submitInquiry, type SubmitInquiryResponse } from "@/lib/api";
+import {
+  AlertCircle,
+  CheckCircle2,
+  Loader2,
+  RefreshCw,
+  Send,
+  ShieldCheck,
+} from "lucide-react";
+import {
+  getInquiryChallenge,
+  submitInquiry,
+  type InquiryChallengeResponse,
+  type SubmitInquiryResponse,
+} from "@/lib/api";
+import { t, type SiteLocale } from "@/lib/i18n";
 
 interface ContactFormProps {
   initialMessage?: string;
+  locale?: SiteLocale;
 }
 
 interface FormState {
@@ -16,11 +30,16 @@ interface FormState {
   contactPhone: string;
   siteAddress: string;
   message: string;
+  challengeAnswer: string;
+  website: string; // honeypot
 }
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function ContactForm({ initialMessage = "" }: ContactFormProps) {
+export function ContactForm({
+  initialMessage = "",
+  locale = "zh",
+}: ContactFormProps) {
   const [form, setForm] = useState<FormState>({
     companyName: "",
     contactName: "",
@@ -28,11 +47,44 @@ export function ContactForm({ initialMessage = "" }: ContactFormProps) {
     contactPhone: "",
     siteAddress: "",
     message: initialMessage,
+    challengeAnswer: "",
+    website: "",
   });
+
+  const [challenge, setChallenge] = useState<InquiryChallengeResponse | null>(null);
+  const [loadingChallenge, setLoadingChallenge] = useState(true);
+  const [challengeError, setChallengeError] = useState<string | null>(null);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState<SubmitInquiryResponse | null>(null);
+
+  const loadChallenge = useCallback(async () => {
+    setLoadingChallenge(true);
+    setChallengeError(null);
+    try {
+      const next = await getInquiryChallenge();
+      setChallenge(next);
+      setForm((prev) => ({ ...prev, challengeAnswer: "" }));
+    } catch (err) {
+      setChallenge(null);
+      setChallengeError(
+        err instanceof Error
+          ? err.message
+          : t(
+              locale,
+              "未能載入驗證題目，請按重新載入。",
+              "Unable to load verification challenge. Please refresh.",
+            ),
+      );
+    } finally {
+      setLoadingChallenge(false);
+    }
+  }, [locale]);
+
+  useEffect(() => {
+    void loadChallenge();
+  }, [loadChallenge]);
 
   function updateField(field: keyof FormState, value: string) {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -46,21 +98,48 @@ export function ContactForm({ initialMessage = "" }: ContactFormProps) {
     const contactEmail = form.contactEmail.trim();
     const contactPhone = form.contactPhone.trim();
     const message = form.message.trim();
+    const challengeAnswer = form.challengeAnswer.trim();
 
     if (!contactName) {
-      return "請填寫聯絡人姓名 / Please enter your contact name.";
+      return t(locale, "請填寫聯絡人姓名。", "Please enter your contact name.");
     }
     if (!contactEmail && !contactPhone) {
-      return "請填寫電郵或聯絡電話（最少一項） / Please provide either an email address or a phone number.";
+      return t(
+        locale,
+        "請填寫電郵或聯絡電話（最少一項）。",
+        "Please provide either an email address or a phone number.",
+      );
     }
     if (contactEmail && !EMAIL_PATTERN.test(contactEmail)) {
-      return "電郵格式不正確 / Please enter a valid email address.";
+      return t(locale, "電郵格式不正確。", "Please enter a valid email address.");
     }
     if (!message) {
-      return "請填寫查詢內容或報價需求 / Please describe your office furniture or project inquiry.";
+      return t(
+        locale,
+        "請填寫查詢內容或報價需求。",
+        "Please describe your office furniture or project inquiry.",
+      );
     }
     if (message.length > 5000) {
-      return "查詢內容不能超過 5,000 字元 / Message must be 5,000 characters or fewer.";
+      return t(
+        locale,
+        "查詢內容不能超過 5,000 字元。",
+        "Message must be 5,000 characters or fewer.",
+      );
+    }
+    if (!challenge?.challengeToken) {
+      return t(
+        locale,
+        "請先重新載入人類驗證題目。",
+        "Please refresh and complete the human verification question.",
+      );
+    }
+    if (!challengeAnswer) {
+      return t(
+        locale,
+        "請回答人類驗證數學題。",
+        "Please answer the human verification question.",
+      );
     }
     return null;
   }
@@ -84,14 +163,22 @@ export function ContactForm({ initialMessage = "" }: ContactFormProps) {
         contactPhone: form.contactPhone.trim() || undefined,
         siteAddress: form.siteAddress.trim() || undefined,
         message: form.message.trim(),
+        challengeToken: challenge!.challengeToken,
+        challengeAnswer: form.challengeAnswer.trim(),
+        website: form.website,
       });
       setSubmitted(result);
     } catch (err) {
       setErrorMessage(
         err instanceof Error
           ? err.message
-          : "提交查詢失敗，請稍後再試或致電 2545 0405 / Failed to submit inquiry.",
+          : t(
+              locale,
+              "提交查詢失敗，請稍後再試或致電 2545 0405。",
+              "Failed to submit inquiry. Please try again or call 2545 0405.",
+            ),
       );
+      void loadChallenge();
     } finally {
       setIsSubmitting(false);
     }
@@ -104,21 +191,26 @@ export function ContactForm({ initialMessage = "" }: ContactFormProps) {
           <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-orange-400" />
           <div>
             <h3 className="text-lg font-semibold text-white">
-              已收到您的報價查詢 / Inquiry Received
+              {t(locale, "已收到您的報價查詢", "Inquiry Received")}
             </h3>
             <p className="mt-1.5 text-sm leading-relaxed text-neutral-300">
-              多謝聯絡卓越辦公家俬有限公司。我們的營業顧問將盡快回覆並跟進您的需求。
-              <br />
-              Thank you for contacting Excellent Office Furniture Limited. Our team will
-              review your requirements and respond shortly.
+              {t(
+                locale,
+                "多謝聯絡卓越辦公家俬有限公司。我們的營業顧問將盡快回覆並跟進您的需求。",
+                "Thank you for contacting Excellent Office Furniture Limited. Our team will review your requirements and respond shortly.",
+              )}
             </p>
             <div className="mt-4 rounded-md border border-neutral-800 bg-neutral-950 px-4 py-3 text-xs text-neutral-300">
               <div>
-                <span className="font-medium text-neutral-400">參考編號 / Reference ID: </span>
+                <span className="font-medium text-neutral-400">
+                  {t(locale, "參考編號：", "Reference ID: ")}
+                </span>
                 <span className="font-mono font-semibold text-white">{submitted.id}</span>
               </div>
               <div className="mt-1">
-                <span className="font-medium text-neutral-400">狀態 / Status: </span>
+                <span className="font-medium text-neutral-400">
+                  {t(locale, "狀態：", "Status: ")}
+                </span>
                 <span className="font-medium text-orange-400">{submitted.status}</span>
               </div>
             </div>
@@ -134,17 +226,20 @@ export function ContactForm({ initialMessage = "" }: ContactFormProps) {
                     contactPhone: "",
                     siteAddress: "",
                     message: "",
+                    challengeAnswer: "",
+                    website: "",
                   });
+                  void loadChallenge();
                 }}
                 className="rounded-md border border-neutral-700 bg-neutral-900 px-4 py-2 text-sm font-medium text-neutral-200 transition-colors hover:bg-neutral-800"
               >
-                提交另一項查詢 / Submit Another Inquiry
+                {t(locale, "提交另一項查詢", "Submit Another Inquiry")}
               </button>
               <Link
                 href="/products"
                 className="rounded-md bg-orange-500 px-4 py-2 text-sm font-semibold text-neutral-950 transition-colors hover:bg-orange-400"
               >
-                瀏覽產品目錄 / Browse Products
+                {t(locale, "瀏覽產品目錄", "Browse Products")}
               </Link>
             </div>
           </div>
@@ -155,6 +250,20 @@ export function ContactForm({ initialMessage = "" }: ContactFormProps) {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-5">
+      {/* Honeypot field hidden from human visitors */}
+      <div aria-hidden="true" className="hidden">
+        <label htmlFor="website">Website</label>
+        <input
+          id="website"
+          name="website"
+          type="text"
+          tabIndex={-1}
+          autoComplete="off"
+          value={form.website}
+          onChange={(e) => updateField("website", e.target.value)}
+        />
+      </div>
+
       {errorMessage && (
         <div
           role="alert"
@@ -171,7 +280,7 @@ export function ContactForm({ initialMessage = "" }: ContactFormProps) {
             htmlFor="contactName"
             className="block text-sm font-medium text-neutral-200"
           >
-            聯絡人姓名 / Contact Name <span className="text-orange-400">*</span>
+            {t(locale, "聯絡人姓名", "Contact Name")} <span className="text-orange-400">*</span>
           </label>
           <input
             id="contactName"
@@ -180,7 +289,7 @@ export function ContactForm({ initialMessage = "" }: ContactFormProps) {
             required
             value={form.contactName}
             onChange={(e) => updateField("contactName", e.target.value)}
-            placeholder="e.g. Mr. Chan / 陳先生"
+            placeholder={t(locale, "例如：陳先生", "e.g. Mr. Chan")}
             className="mt-1.5 w-full rounded-md border border-neutral-700 bg-neutral-950 px-3.5 py-2.5 text-sm text-white placeholder:text-neutral-500 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/25 focus:outline-none"
           />
         </div>
@@ -190,7 +299,7 @@ export function ContactForm({ initialMessage = "" }: ContactFormProps) {
             htmlFor="companyName"
             className="block text-sm font-medium text-neutral-200"
           >
-            公司名稱 / Company Name
+            {t(locale, "公司名稱", "Company Name")}
           </label>
           <input
             id="companyName"
@@ -198,7 +307,7 @@ export function ContactForm({ initialMessage = "" }: ContactFormProps) {
             type="text"
             value={form.companyName}
             onChange={(e) => updateField("companyName", e.target.value)}
-            placeholder="e.g. ABC Holdings Limited"
+            placeholder={t(locale, "例如：ABC 有限公司", "e.g. ABC Holdings Limited")}
             className="mt-1.5 w-full rounded-md border border-neutral-700 bg-neutral-950 px-3.5 py-2.5 text-sm text-white placeholder:text-neutral-500 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/25 focus:outline-none"
           />
         </div>
@@ -210,7 +319,7 @@ export function ContactForm({ initialMessage = "" }: ContactFormProps) {
             htmlFor="contactEmail"
             className="block text-sm font-medium text-neutral-200"
           >
-            電郵地址 / Email
+            {t(locale, "電郵地址", "Email")}
           </label>
           <input
             id="contactEmail"
@@ -228,7 +337,7 @@ export function ContactForm({ initialMessage = "" }: ContactFormProps) {
             htmlFor="contactPhone"
             className="block text-sm font-medium text-neutral-200"
           >
-            聯絡電話 / Phone
+            {t(locale, "聯絡電話", "Phone")}
           </label>
           <input
             id="contactPhone"
@@ -243,8 +352,11 @@ export function ContactForm({ initialMessage = "" }: ContactFormProps) {
       </div>
 
       <p className="text-xs text-neutral-400">
-        * 請填寫電郵或電話最少一項，以便我們回覆報價 / At least one of Email or Phone is
-        required.
+        {t(
+          locale,
+          "* 請填寫電郵或電話最少一項，以便我們回覆報價。",
+          "* At least one of Email or Phone is required.",
+        )}
       </p>
 
       <div>
@@ -252,7 +364,7 @@ export function ContactForm({ initialMessage = "" }: ContactFormProps) {
           htmlFor="siteAddress"
           className="block text-sm font-medium text-neutral-200"
         >
-          送貨或工程地址 / Delivery or Site Address
+          {t(locale, "送貨或工程地址", "Delivery or Site Address")}
         </label>
         <input
           id="siteAddress"
@@ -260,14 +372,18 @@ export function ContactForm({ initialMessage = "" }: ContactFormProps) {
           type="text"
           value={form.siteAddress}
           onChange={(e) => updateField("siteAddress", e.target.value)}
-          placeholder="e.g. Unit 1203, Kwun Tong / Central / Quarry Bay"
+          placeholder={t(
+            locale,
+            "例如：九龍觀塘偉業街 / 中環 / 鰂魚涌",
+            "e.g. Unit 1203, Kwun Tong / Central / Quarry Bay",
+          )}
           className="mt-1.5 w-full rounded-md border border-neutral-700 bg-neutral-950 px-3.5 py-2.5 text-sm text-white placeholder:text-neutral-500 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/25 focus:outline-none"
         />
       </div>
 
       <div>
         <label htmlFor="message" className="block text-sm font-medium text-neutral-200">
-          查詢內容及數量需求 / Project Details &amp; Quantity{" "}
+          {t(locale, "查詢內容及數量需求", "Project Details & Quantity")}{" "}
           <span className="text-orange-400">*</span>
         </label>
         <textarea
@@ -278,29 +394,85 @@ export function ContactForm({ initialMessage = "" }: ContactFormProps) {
           maxLength={5000}
           value={form.message}
           onChange={(e) => updateField("message", e.target.value)}
-          placeholder="請簡述所需辦公家俬型號、尺寸、數量或上門度尺安排 / Please share product models, approximate dimensions, quantities, or site measurement requests..."
+          placeholder={t(
+            locale,
+            "請簡述所需辦公家俬型號、尺寸、數量或上門度尺安排...",
+            "Please share product models, approximate dimensions, quantities, or site measurement requests...",
+          )}
           className="mt-1.5 w-full rounded-md border border-neutral-700 bg-neutral-950 px-3.5 py-2.5 text-sm text-white placeholder:text-neutral-500 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/25 focus:outline-none"
         />
       </div>
 
+      {/* Human Verification Block */}
+      <div className="rounded-lg border border-orange-500/30 bg-neutral-950 p-4">
+        <div className="flex items-center justify-between gap-2">
+          <label
+            htmlFor="challengeAnswer"
+            className="inline-flex items-center gap-2 text-xs font-semibold text-orange-400"
+          >
+            <ShieldCheck className="h-4 w-4" />
+            <span>
+              {t(locale, "人類驗證（防止機械人提交）", "Human Verification")} *
+            </span>
+          </label>
+          <button
+            type="button"
+            disabled={loadingChallenge}
+            onClick={() => void loadChallenge()}
+            className="inline-flex items-center gap-1 rounded border border-neutral-800 bg-neutral-900 px-2.5 py-1 text-[11px] text-neutral-300 transition-colors hover:border-orange-500/50 hover:text-orange-400 disabled:opacity-50"
+          >
+            <RefreshCw className={`h-3 w-3 ${loadingChallenge ? "animate-spin" : ""}`} />
+            <span>{t(locale, "換一題", "New Question")}</span>
+          </button>
+        </div>
+
+        {challengeError ? (
+          <p className="mt-2 text-xs text-red-400">{challengeError}</p>
+        ) : (
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <span className="rounded-md border border-neutral-800 bg-neutral-900 px-3.5 py-2 font-mono text-sm font-semibold text-white">
+              {loadingChallenge
+                ? t(locale, "載入驗證題...", "Loading...")
+                : (challenge?.question ?? "—")}
+            </span>
+            <input
+              id="challengeAnswer"
+              name="challengeAnswer"
+              type="text"
+              inputMode="numeric"
+              required
+              disabled={loadingChallenge || !challenge}
+              value={form.challengeAnswer}
+              onChange={(e) => updateField("challengeAnswer", e.target.value)}
+              placeholder={t(locale, "輸入答案", "Answer")}
+              className="w-32 rounded-md border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-white placeholder:text-neutral-500 focus:border-orange-500 focus:ring-2 focus:ring-orange-500/25 focus:outline-none disabled:opacity-50"
+            />
+          </div>
+        )}
+      </div>
+
       <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-xs text-neutral-400">
-          All quotations are issued in HKD with clear specification snapshots.
+          {t(
+            locale,
+            "所有報價均以港幣（HKD）結算並清楚列明產品規格。",
+            "All quotations are issued in HKD with clear specification snapshots.",
+          )}
         </p>
         <button
           type="submit"
-          disabled={isSubmitting}
+          disabled={isSubmitting || loadingChallenge || !challenge}
           className="inline-flex items-center justify-center gap-2 rounded-md bg-orange-500 px-6 py-3 text-sm font-semibold text-neutral-950 shadow-xs transition-colors hover:bg-orange-400 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isSubmitting ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
-              <span>提交中 / Submitting...</span>
+              <span>{t(locale, "提交中...", "Submitting...")}</span>
             </>
           ) : (
             <>
               <Send className="h-4 w-4" />
-              <span>遞交報價查詢 / Send Inquiry</span>
+              <span>{t(locale, "遞交報價查詢", "Send Inquiry")}</span>
             </>
           )}
         </button>

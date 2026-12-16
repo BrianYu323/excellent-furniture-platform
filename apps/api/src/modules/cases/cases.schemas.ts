@@ -8,11 +8,6 @@ const optionalNullableString = z.preprocess(
   z.string().trim().min(1).nullable().optional(),
 );
 
-const optionalNullableDate = z.preprocess(
-  (val) => (val === "" ? null : val),
-  z.coerce.date().nullable().optional(),
-);
-
 export const ListPublicCasesQuerySchema = z.object({
   q: z.preprocess(emptyToUndefined, z.string().trim().min(1).optional()),
   page: z.coerce.number().int().min(1).default(1),
@@ -49,9 +44,10 @@ export const CreateCaseSchema = z.object({
   titleZh: optionalNullableString,
   clientName: optionalNullableString,
   location: optionalNullableString,
-  summaryEn: z.string().trim().min(1, "English summary is required").max(10000),
+  locationRegion: optionalNullableString,
+  locationDistrict: optionalNullableString,
+  summaryEn: optionalNullableString,
   summaryZh: optionalNullableString,
-  completedAt: optionalNullableDate,
   isPublished: z.boolean().default(false),
   productIds: z.array(z.string().trim().min(1)).default([]),
 });
@@ -70,11 +66,25 @@ export const UpdateCaseSchema = z.object({
   titleZh: optionalNullableString,
   clientName: optionalNullableString,
   location: optionalNullableString,
-  summaryEn: z.string().trim().min(1).max(10000).optional(),
+  locationRegion: optionalNullableString,
+  locationDistrict: optionalNullableString,
+  summaryEn: optionalNullableString,
   summaryZh: optionalNullableString,
-  completedAt: optionalNullableDate,
+  coverImageKey: optionalNullableString,
   isPublished: z.boolean().optional(),
   productIds: z.array(z.string().trim().min(1)).optional(),
 });
 
 export type UpdateCaseInput = z.infer<typeof UpdateCaseSchema>;
+
+export const DeleteCaseImageSchema = z.object({
+  key: z.string().trim().min(1, "Image key is required"),
+});
+
+export type DeleteCaseImageInput = z.infer<typeof DeleteCaseImageSchema>;
+
+export const SetCaseCoverImageSchema = z.object({
+  key: z.string().trim().min(1, "Cover image key is required"),
+});
+
+export type SetCaseCoverImageInput = z.infer<typeof SetCaseCoverImageSchema>;

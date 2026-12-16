@@ -17,14 +17,23 @@ export class CreateProductDto {
   @ApiProperty({ example: "Office Partitions" })
   category!: string;
 
-  @ApiProperty({ example: "Clear Glass / Frosted Glass / Fabric / Metal Panel" })
-  descriptionEn!: string;
+  @ApiPropertyOptional({ nullable: true, example: "Clear Glass / Frosted Glass / Fabric / Metal Panel" })
+  descriptionEn?: string | null;
 
   @ApiPropertyOptional({ nullable: true })
   descriptionZh?: string | null;
 
   @ApiPropertyOptional({ nullable: true, example: "Size : 1000 W x 1800 H mm" })
   dimensionsText?: string | null;
+
+  @ApiPropertyOptional({ nullable: true, example: 750 })
+  heightMm?: number | null;
+
+  @ApiPropertyOptional({ nullable: true, example: 1500 })
+  lengthMm?: number | null;
+
+  @ApiPropertyOptional({ nullable: true, example: 800 })
+  widthMm?: number | null;
 
   @ApiPropertyOptional({ type: [String], example: ["Clear Glass", "Fabric", "Metal"] })
   materials?: string[];
@@ -58,14 +67,26 @@ export class UpdateProductDto {
   @ApiPropertyOptional()
   category?: string;
 
-  @ApiPropertyOptional()
-  descriptionEn?: string;
+  @ApiPropertyOptional({ nullable: true })
+  descriptionEn?: string | null;
 
   @ApiPropertyOptional({ nullable: true })
   descriptionZh?: string | null;
 
   @ApiPropertyOptional({ nullable: true })
   dimensionsText?: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  heightMm?: number | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  lengthMm?: number | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  widthMm?: number | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  coverImageKey?: string | null;
 
   @ApiPropertyOptional({ type: [String] })
   materials?: string[];
@@ -84,6 +105,11 @@ export class UpdateProductDto {
 }
 
 export class DeleteProductImageDto {
+  @ApiProperty({ example: "products/clx123/uuid.jpg" })
+  key!: string;
+}
+
+export class SetProductCoverImageDto {
   @ApiProperty({ example: "products/clx123/uuid.jpg" })
   key!: string;
 }

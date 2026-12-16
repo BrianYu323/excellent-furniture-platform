@@ -80,14 +80,40 @@ export class CasesService {
     return slug || `case-${randomUUID().slice(0, 8)}`;
   }
 
+  private orderImageKeysWithCover(
+    imageKeys: string[],
+    coverImageKey: string | null,
+  ): string[] {
+    if (!coverImageKey || !imageKeys.includes(coverImageKey)) {
+      return imageKeys;
+    }
+    return [coverImageKey, ...imageKeys.filter((k) => k !== coverImageKey)];
+  }
+
+  private composeLocation(
+    location?: string | null,
+    region?: string | null,
+    district?: string | null,
+  ): string | null {
+    if (location !== undefined && location !== null && location.trim()) {
+      return location.trim();
+    }
+    const parts = [district?.trim(), region?.trim()].filter(Boolean);
+    return parts.length > 0 ? parts.join(", ") : null;
+  }
+
   private async toCaseDto(
     record: CaseWithProducts,
     publicOnly: boolean,
   ): Promise<CaseResponseDto> {
     const { products: linkedRows, ...caseFields } = record;
 
+    const orderedCaseKeys = this.orderImageKeysWithCover(
+      caseFields.imageKeys,
+      caseFields.coverImageKey,
+    );
     const imageUrls = await Promise.all(
-      caseFields.imageKeys.map((key) => this.storage.getPublicOrSignedUrl(key)),
+      orderedCaseKeys.map((key) => this.storage.getPublicOrSignedUrl(key)),
     );
 
     const visibleLinks = publicOnly
@@ -95,23 +121,31 @@ export class CasesService {
       : linkedRows;
 
     const products: CaseLinkedProductDto[] = await Promise.all(
-      visibleLinks.map(async ({ product }) => ({
-        id: product.id,
-        slug: product.slug,
-        titleEn: product.titleEn,
-        titleZh: product.titleZh,
-        category: product.category,
-        unitPriceCents: product.unitPriceCents,
-        imageUrls: await Promise.all(
-          product.imageKeys.map((key) => this.storage.getPublicOrSignedUrl(key)),
-        ),
-      })),
+      visibleLinks.map(async ({ product }) => {
+        const orderedProdKeys = this.orderImageKeysWithCover(
+          product.imageKeys,
+          product.coverImageKey,
+        );
+        return {
+          id: product.id,
+          slug: product.slug,
+          titleEn: product.titleEn,
+          titleZh: product.titleZh,
+          category: product.category,
+          unitPriceCents: product.unitPriceCents,
+          imageUrls: await Promise.all(
+            orderedProdKeys.map((key) => this.storage.getPublicOrSignedUrl(key)),
+          ),
+        };
+      }),
     );
 
     const tags = Array.from(new Set(products.map((p) => p.category)));
 
     return {
       ...caseFields,
+      imageKeys: orderedCaseKeys,
+      coverImageKey: caseFields.coverImageKey ?? orderedCaseKeys[0] ?? null,
       imageUrls,
       tags,
       products,
@@ -168,7 +202,7 @@ export class CasesService {
       this.prisma.caseStudy.findMany({
         where,
         include: CASE_INCLUDE,
-        orderBy: [{ completedAt: "desc" }, { createdAt: "desc" }],
+        orderBy: [{ createdAt: "desc" }],
         skip: (query.page - 1) * query.pageSize,
         take: query.pageSize,
       }),
@@ -230,6 +264,11 @@ export class CasesService {
 
   async create(input: CreateCaseInput): Promise<CaseResponseDto> {
     const slug = input.slug ?? this.slugify(input.titleEn);
+    const location = this.composeLocation(
+      input.location,
+      input.locationRegion,
+      input.locationDistrict,
+    );
 
     try {
       const created = await this.prisma.$transaction(async (tx) => {
@@ -244,10 +283,11 @@ export class CasesService {
             titleEn: input.titleEn,
             titleZh: input.titleZh ?? null,
             clientName: input.clientName ?? null,
-            location: input.location ?? null,
-            summaryEn: input.summaryEn,
+            location,
+            locationRegion: input.locationRegion ?? null,
+            locationDistrict: input.locationDistrict ?? null,
+            summaryEn: input.summaryEn ?? null,
             summaryZh: input.summaryZh ?? null,
-            completedAt: input.completedAt ?? null,
             isPublished: input.isPublished,
             products:
               uniqueProductIds.length > 0
@@ -302,6 +342,24 @@ export class CasesService {
           }
         }
 
+        const nextRegion =
+          input.locationRegion !== undefined
+            ? input.locationRegion
+            : existing.locationRegion;
+        const nextDistrict =
+          input.locationDistrict !== undefined
+            ? input.locationDistrict
+            : existing.locationDistrict;
+        const regionChanged =
+          input.locationRegion !== undefined ||
+          input.locationDistrict !== undefined;
+        const composedLocation =
+          input.location !== undefined
+            ? input.location
+            : regionChanged
+              ? this.composeLocation(null, nextRegion, nextDistrict)
+              : undefined;
+
         return tx.caseStudy.update({
           where: { id },
           data: {
@@ -309,10 +367,12 @@ export class CasesService {
             ...(input.titleEn !== undefined ? { titleEn: input.titleEn } : {}),
             ...(input.titleZh !== undefined ? { titleZh: input.titleZh } : {}),
             ...(input.clientName !== undefined ? { clientName: input.clientName } : {}),
-            ...(input.location !== undefined ? { location: input.location } : {}),
+            ...(composedLocation !== undefined ? { location: composedLocation } : {}),
+            ...(input.locationRegion !== undefined ? { locationRegion: input.locationRegion } : {}),
+            ...(input.locationDistrict !== undefined ? { locationDistrict: input.locationDistrict } : {}),
             ...(input.summaryEn !== undefined ? { summaryEn: input.summaryEn } : {}),
             ...(input.summaryZh !== undefined ? { summaryZh: input.summaryZh } : {}),
-            ...(input.completedAt !== undefined ? { completedAt: input.completedAt } : {}),
+            ...(input.coverImageKey !== undefined ? { coverImageKey: input.coverImageKey } : {}),
             ...(input.isPublished !== undefined ? { isPublished: input.isPublished } : {}),
           },
           include: CASE_INCLUDE,
@@ -400,13 +460,78 @@ export class CasesService {
       uploadedKeys.push(key);
     }
 
+    const nextImageKeys = [...existing.imageKeys, ...uploadedKeys];
+    const nextCoverKey = existing.coverImageKey ?? nextImageKeys[0] ?? null;
+
     const updated = await this.prisma.caseStudy.update({
       where: { id },
       data: {
-        imageKeys: [...existing.imageKeys, ...uploadedKeys],
+        imageKeys: nextImageKeys,
+        coverImageKey: nextCoverKey,
       },
       include: CASE_INCLUDE,
     });
+
+    return this.toCaseDto(updated, false);
+  }
+
+  async setCoverImage(id: string, key: string): Promise<CaseResponseDto> {
+    const existing = await this.prisma.caseStudy.findUnique({ where: { id } });
+    if (!existing) {
+      throw new NotFoundException(`Case study "${id}" not found`);
+    }
+
+    if (!existing.imageKeys.includes(key)) {
+      throw new NotFoundException(`Image key "${key}" is not attached to case "${id}"`);
+    }
+
+    const orderedKeys = [key, ...existing.imageKeys.filter((item) => item !== key)];
+    const updated = await this.prisma.caseStudy.update({
+      where: { id },
+      data: {
+        coverImageKey: key,
+        imageKeys: orderedKeys,
+      },
+      include: CASE_INCLUDE,
+    });
+
+    return this.toCaseDto(updated, false);
+  }
+
+  async deleteImage(id: string, key: string): Promise<CaseResponseDto> {
+    const existing = await this.prisma.caseStudy.findUnique({ where: { id } });
+    if (!existing) {
+      throw new NotFoundException(`Case study "${id}" not found`);
+    }
+
+    if (!existing.imageKeys.includes(key)) {
+      throw new NotFoundException(`Image key "${key}" is not attached to case "${id}"`);
+    }
+
+    const nextKeys = existing.imageKeys.filter((item) => item !== key);
+    const nextCoverKey =
+      existing.coverImageKey === key ? (nextKeys[0] ?? null) : existing.coverImageKey;
+
+    const updated = await this.prisma.caseStudy.update({
+      where: { id },
+      data: {
+        imageKeys: nextKeys,
+        coverImageKey: nextCoverKey,
+      },
+      include: CASE_INCLUDE,
+    });
+
+    if (this.storage.isConfigured()) {
+      try {
+        await this.storage.deleteObject(key);
+      } catch (error) {
+        this.logger.warn(
+          `Failed to delete S3 object "${key}" after DB unlink: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+      }
+    }
 
     return this.toCaseDto(updated, false);
   }

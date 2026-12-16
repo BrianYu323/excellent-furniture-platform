@@ -9,6 +9,11 @@ const optionalNullableString = z.preprocess(
   z.string().trim().min(1).nullable().optional(),
 );
 
+const optionalNullablePositiveInt = z.preprocess(
+  (val) => (val === "" || val === null || val === undefined ? null : val),
+  z.coerce.number().int("Dimension must be an integer").positive("Dimension must be > 0").nullable().optional(),
+);
+
 export const ListPublicProductsQuerySchema = z.object({
   category: z.preprocess(emptyToUndefined, z.string().trim().min(1).optional()),
   q: z.preprocess(emptyToUndefined, z.string().trim().min(1).optional()),
@@ -39,9 +44,12 @@ export const CreateProductSchema = z.object({
   titleEn: z.string().trim().min(1, "English title is required").max(300),
   titleZh: optionalNullableString,
   category: z.string().trim().min(1, "Category is required").max(120),
-  descriptionEn: z.string().trim().min(1, "English description is required").max(10000),
+  descriptionEn: optionalNullableString,
   descriptionZh: optionalNullableString,
   dimensionsText: optionalNullableString,
+  heightMm: optionalNullablePositiveInt,
+  lengthMm: optionalNullablePositiveInt,
+  widthMm: optionalNullablePositiveInt,
   materials: z.array(z.string().trim().min(1)).default([]),
   colors: z.array(z.string().trim().min(1)).default([]),
   unit: z.string().trim().min(1).max(40).default("no."),
@@ -63,9 +71,13 @@ export const UpdateProductSchema = z.object({
   titleEn: z.string().trim().min(1).max(300).optional(),
   titleZh: optionalNullableString,
   category: z.string().trim().min(1).max(120).optional(),
-  descriptionEn: z.string().trim().min(1).max(10000).optional(),
+  descriptionEn: optionalNullableString,
   descriptionZh: optionalNullableString,
   dimensionsText: optionalNullableString,
+  heightMm: optionalNullablePositiveInt,
+  lengthMm: optionalNullablePositiveInt,
+  widthMm: optionalNullablePositiveInt,
+  coverImageKey: optionalNullableString,
   materials: z.array(z.string().trim().min(1)).optional(),
   colors: z.array(z.string().trim().min(1)).optional(),
   unit: z.string().trim().min(1).max(40).optional(),
@@ -80,3 +92,9 @@ export const DeleteProductImageSchema = z.object({
 });
 
 export type DeleteProductImageInput = z.infer<typeof DeleteProductImageSchema>;
+
+export const SetProductCoverImageSchema = z.object({
+  key: z.string().trim().min(1, "Cover image key is required"),
+});
+
+export type SetProductCoverImageInput = z.infer<typeof SetProductCoverImageSchema>;

@@ -41,7 +41,7 @@ export class AiProviderFactory {
       case "cloud_free":
         return new GeminiProvider({
           geminiApiKey: this.getEnv("GEMINI_API_KEY"),
-          geminiModel: this.getEnv("GEMINI_MODEL") ?? "gemini-2.5-flash-lite",
+          geminiModel: this.getEnv("GEMINI_MODEL") ?? "gemini-3.5-flash-lite",
           groqApiKey: this.getEnv("GROQ_API_KEY"),
           groqWhisperModel: this.getEnv("GROQ_WHISPER_MODEL") ?? "whisper-large-v3",
           groqWhisperLanguage: this.getEnv("GROQ_WHISPER_LANGUAGE"),

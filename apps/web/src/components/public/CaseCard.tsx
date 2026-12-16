@@ -1,25 +1,24 @@
 import Link from "next/link";
-import { ArrowRight, Calendar, MapPin, Building } from "lucide-react";
+import { ArrowRight, Building, MapPin } from "lucide-react";
 import type { CaseDto } from "@/lib/api";
+import { t, type SiteLocale } from "@/lib/i18n";
 import { ArchitecturalPlaceholder } from "./ArchitecturalPlaceholder";
 
 interface CaseCardProps {
   caseItem: CaseDto;
+  locale?: SiteLocale;
 }
 
-function formatCompletedDate(dateStr: string | null): string | null {
-  if (!dateStr) return null;
-  const parsed = new Date(dateStr);
-  if (Number.isNaN(parsed.getTime())) return null;
-  return parsed.toLocaleDateString("en-HK", {
-    year: "numeric",
-    month: "short",
-  });
-}
-
-export function CaseCard({ caseItem }: CaseCardProps) {
+export function CaseCard({ caseItem, locale = "zh" }: CaseCardProps) {
   const coverUrl = caseItem.imageUrls[0] ?? null;
-  const completedLabel = formatCompletedDate(caseItem.completedAt);
+  const primaryTitle =
+    locale === "zh" ? caseItem.titleZh || caseItem.titleEn : caseItem.titleEn;
+  const secondaryTitle =
+    locale === "zh"
+      ? caseItem.titleZh
+        ? caseItem.titleEn
+        : null
+      : caseItem.titleZh;
 
   return (
     <Link
@@ -30,7 +29,7 @@ export function CaseCard({ caseItem }: CaseCardProps) {
         {coverUrl ? (
           <img
             src={coverUrl}
-            alt={caseItem.titleEn}
+            alt={primaryTitle}
             className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
           />
         ) : (
@@ -54,10 +53,10 @@ export function CaseCard({ caseItem }: CaseCardProps) {
           )}
 
           <h3 className="line-clamp-2 text-lg font-semibold text-white transition-colors group-hover:text-orange-400">
-            {caseItem.titleEn}
+            {primaryTitle}
           </h3>
-          {caseItem.titleZh && (
-            <p className="mt-1 line-clamp-1 text-sm text-neutral-400">{caseItem.titleZh}</p>
+          {secondaryTitle && (
+            <p className="mt-1 line-clamp-1 text-sm text-neutral-400">{secondaryTitle}</p>
           )}
 
           <div className="mt-3 space-y-1.5 text-xs text-neutral-400">
@@ -73,17 +72,11 @@ export function CaseCard({ caseItem }: CaseCardProps) {
                 <span className="truncate">{caseItem.location}</span>
               </p>
             )}
-            {completedLabel && (
-              <p className="flex items-center gap-1.5">
-                <Calendar className="h-3.5 w-3.5 shrink-0 text-orange-400" />
-                <span>{completedLabel}</span>
-              </p>
-            )}
           </div>
         </div>
 
         <div className="mt-4 flex items-center justify-between border-t border-neutral-800 pt-3.5 text-xs font-medium text-orange-400">
-          <span>查看項目詳情 / View Case Study</span>
+          <span>{t(locale, "查看項目詳情", "View Case Study")}</span>
           <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
         </div>
       </div>

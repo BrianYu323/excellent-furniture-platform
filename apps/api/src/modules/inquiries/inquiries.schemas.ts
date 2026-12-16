@@ -33,6 +33,12 @@ export const CreateInquirySchema = z
       .trim()
       .min(1, "Message is required")
       .max(5000, "Message must be at most 5000 characters"),
+    challengeToken: z.string().trim().min(1, "Human verification is required"),
+    challengeAnswer: z
+      .union([z.string(), z.number()])
+      .transform((val) => String(val).trim())
+      .refine((val) => val.length > 0, "Please answer the human verification question"),
+    website: z.string().optional(),
   })
   .refine((data) => Boolean(data.contactEmail || data.contactPhone), {
     message: "At least one of contactEmail or contactPhone is required",

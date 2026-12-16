@@ -22,14 +22,23 @@ import {
 } from "@nestjs/swagger";
 import { JwtAuthGuard } from "../../common/auth/jwt-auth.guard";
 import { ZodValidationPipe } from "../../common/pipes/zod-validation.pipe";
-import { CreateCaseDto, UpdateCaseDto } from "./cases.dto";
+import {
+  CreateCaseDto,
+  DeleteCaseImageDto,
+  SetCaseCoverImageDto,
+  UpdateCaseDto,
+} from "./cases.dto";
 import {
   type CreateCaseInput,
   CreateCaseSchema,
+  type DeleteCaseImageInput,
+  DeleteCaseImageSchema,
   type ListAdminCasesQuery,
   ListAdminCasesQuerySchema,
   type ListPublicCasesQuery,
   ListPublicCasesQuerySchema,
+  type SetCaseCoverImageInput,
+  SetCaseCoverImageSchema,
   type UpdateCaseInput,
   UpdateCaseSchema,
 } from "./cases.schemas";
@@ -111,6 +120,28 @@ export class CasesController {
     @UploadedFiles() files: Express.Multer.File[],
   ) {
     return this.casesService.uploadImages(id, files);
+  }
+
+  @Patch(":id/cover-image")
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: "Set the primary cover image for a case study" })
+  async setCoverImage(
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(SetCaseCoverImageSchema)) body: SetCaseCoverImageDto,
+  ) {
+    return this.casesService.setCoverImage(id, (body as SetCaseCoverImageInput).key);
+  }
+
+  @Delete(":id/images")
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: "Remove an image from a case study and delete from storage" })
+  async deleteImage(
+    @Param("id") id: string,
+    @Body(new ZodValidationPipe(DeleteCaseImageSchema)) body: DeleteCaseImageDto,
+  ) {
+    return this.casesService.deleteImage(id, (body as DeleteCaseImageInput).key);
   }
 }
 

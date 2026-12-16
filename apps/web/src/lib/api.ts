@@ -7,15 +7,19 @@ export interface ProductDto {
   titleEn: string;
   titleZh: string | null;
   category: string;
-  descriptionEn: string;
+  descriptionEn: string | null;
   descriptionZh: string | null;
   dimensionsText: string | null;
+  heightMm: number | null;
+  lengthMm: number | null;
+  widthMm: number | null;
   materials: string[];
   colors: string[];
   unit: string;
   unitPriceCents: number;
   status: ProductStatus;
   imageKeys: string[];
+  coverImageKey: string | null;
   imageUrls: string[];
   createdAt: string;
   updatedAt: string;
@@ -38,10 +42,12 @@ export interface CaseDto {
   titleZh: string | null;
   clientName: string | null;
   location: string | null;
-  summaryEn: string;
+  locationRegion: string | null;
+  locationDistrict: string | null;
+  summaryEn: string | null;
   summaryZh: string | null;
-  completedAt: string | null;
   imageKeys: string[];
+  coverImageKey: string | null;
   imageUrls: string[];
   isPublished: boolean;
   tags: string[];
@@ -77,6 +83,15 @@ export interface SubmitInquiryPayload {
   contactPhone?: string;
   siteAddress?: string;
   message: string;
+  challengeToken: string;
+  challengeAnswer: string;
+  website?: string;
+}
+
+export interface InquiryChallengeResponse {
+  challengeToken: string;
+  question: string;
+  expiresAt: string;
 }
 
 export interface SubmitInquiryResponse {
@@ -230,6 +245,35 @@ function extractApiErrorMessage(body: unknown, fallbackMessage: string): string 
     return record.error;
   }
   return fallbackMessage;
+}
+
+export async function getInquiryChallenge(): Promise<InquiryChallengeResponse> {
+  let response: Response;
+  try {
+    response = await fetch(`${getApiBaseUrl()}/inquiries/challenge`, {
+      method: "GET",
+      cache: "no-store",
+      headers: {
+        Accept: "application/json",
+      },
+    });
+  } catch (error) {
+    throw new ApiRequestError(
+      error instanceof Error
+        ? `Unable to reach server: ${error.message}`
+        : "Unable to load verification challenge.",
+      0,
+    );
+  }
+
+  if (!response.ok) {
+    throw new ApiRequestError(
+      `Failed to load verification challenge (HTTP ${response.status})`,
+      response.status,
+    );
+  }
+
+  return (await response.json()) as InquiryChallengeResponse;
 }
 
 export async function submitInquiry(

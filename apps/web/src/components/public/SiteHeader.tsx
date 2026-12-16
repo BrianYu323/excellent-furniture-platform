@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useState } from "react";
-import { ArrowUpRight, Menu, Phone, X } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { ArrowUpRight, Globe, Menu, Phone, X } from "lucide-react";
 import { DEFAULT_COMPANY_PROFILE } from "@repo/shared";
+import { LOCALE_COOKIE_NAME, t, type SiteLocale } from "@/lib/i18n";
 
 interface NavItem {
   href: string;
@@ -26,26 +27,83 @@ function isNavActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function SiteHeader() {
+interface SiteHeaderProps {
+  locale: SiteLocale;
+}
+
+export function SiteHeader({ locale }: SiteHeaderProps) {
   const pathname = usePathname() ?? "/";
+  const router = useRouter();
+  const [activeLocale, setActiveLocale] = useState<SiteLocale>(locale);
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    setActiveLocale(locale);
+  }, [locale]);
+
+  function switchLocale(next: SiteLocale) {
+    if (next === activeLocale) return;
+    setActiveLocale(next);
+    document.cookie = `${LOCALE_COOKIE_NAME}=${next}; path=/; max-age=31536000; SameSite=Lax`;
+    router.refresh();
+  }
 
   return (
     <header className="sticky top-0 z-40 border-b border-neutral-800 bg-neutral-950/95 backdrop-blur-md">
       <div className="border-b border-neutral-800 bg-black text-neutral-300">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-1.5 text-xs sm:px-6 lg:px-8">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-1.5 text-xs sm:px-6 lg:px-8">
           <p className="truncate font-medium tracking-wide">
             <span className="text-orange-400">{DEFAULT_COMPANY_PROFILE.nameZh}</span>
             <span className="mx-2 text-neutral-600">|</span>
-            <span>B2B Office Furniture &amp; Turnkey Fit-Out · Hong Kong</span>
+            <span>
+              {t(
+                activeLocale,
+                "香港商業辦公家俬及寫字樓工程專家",
+                "B2B Office Furniture & Turnkey Fit-Out · Hong Kong",
+              )}
+            </span>
           </p>
-          <a
-            href={`tel:${DEFAULT_COMPANY_PROFILE.phone.replace(/\s+/g, "")}`}
-            className="hidden shrink-0 items-center gap-1.5 font-medium text-neutral-200 transition-colors hover:text-orange-400 sm:inline-flex"
-          >
-            <Phone className="h-3.5 w-3.5 text-orange-400" />
-            <span>Tel: {DEFAULT_COMPANY_PROFILE.phone}</span>
-          </a>
+
+          <div className="flex shrink-0 items-center gap-4">
+            <a
+              href={`tel:${DEFAULT_COMPANY_PROFILE.phone.replace(/\s+/g, "")}`}
+              className="hidden items-center gap-1.5 font-medium text-neutral-200 transition-colors hover:text-orange-400 sm:inline-flex"
+            >
+              <Phone className="h-3.5 w-3.5 text-orange-400" />
+              <span>Tel: {DEFAULT_COMPANY_PROFILE.phone}</span>
+            </a>
+
+            {/* Header Language Switcher (繁中 / EN) */}
+            <div
+              role="group"
+              aria-label="Language Switcher"
+              className="inline-flex items-center gap-1 rounded-md border border-neutral-800 bg-neutral-900 p-0.5"
+            >
+              <Globe className="ml-1.5 h-3 w-3 text-orange-400" />
+              <button
+                type="button"
+                onClick={() => switchLocale("zh")}
+                className={`rounded px-2 py-0.5 text-[11px] font-semibold transition-colors ${
+                  activeLocale === "zh"
+                    ? "bg-orange-500 text-neutral-950"
+                    : "text-neutral-300 hover:text-white"
+                }`}
+              >
+                繁中
+              </button>
+              <button
+                type="button"
+                onClick={() => switchLocale("en")}
+                className={`rounded px-2 py-0.5 text-[11px] font-semibold transition-colors ${
+                  activeLocale === "en"
+                    ? "bg-orange-500 text-neutral-950"
+                    : "text-neutral-300 hover:text-white"
+                }`}
+              >
+                EN
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -55,15 +113,23 @@ export function SiteHeader() {
           className="group flex items-center gap-3 focus:outline-none"
           onClick={() => setMobileOpen(false)}
         >
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-orange-500/40 bg-orange-500 text-sm font-bold tracking-wider text-neutral-950 shadow-xs transition-colors group-hover:bg-orange-400">
-            卓越
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-md border border-orange-500/40 bg-white p-0.5 shadow-xs transition-transform group-hover:scale-105">
+            <img
+              src="/images/logo.jpg"
+              alt="Excellent Office Furniture Limited Logo"
+              className="h-full w-full object-contain"
+            />
           </div>
           <div className="min-w-0">
             <div className="truncate text-sm font-semibold tracking-wider text-white uppercase sm:text-base">
-              Excellent Office Furniture
+              {t(activeLocale, "卓越辦公家俬有限公司", "Excellent Office Furniture")}
             </div>
             <div className="truncate text-xs text-neutral-400">
-              卓越辦公家俬有限公司 · Kwun Tong
+              {t(
+                activeLocale,
+                "Excellent Office Furniture Limited · 觀塘",
+                "卓越辦公家俬有限公司 · Kwun Tong",
+              )}
             </div>
           </div>
         </Link>
@@ -81,9 +147,7 @@ export function SiteHeader() {
                     : "text-neutral-300 hover:bg-neutral-900 hover:text-white"
                 }`}
               >
-                <span>{item.labelZh}</span>
-                <span className="mx-1 text-neutral-600">/</span>
-                <span>{item.labelEn}</span>
+                {t(activeLocale, item.labelZh, item.labelEn)}
               </Link>
             );
           })}
@@ -94,7 +158,7 @@ export function SiteHeader() {
             href="/contact"
             className="hidden items-center gap-1.5 rounded-md bg-orange-500 px-4 py-2.5 text-sm font-semibold text-neutral-950 shadow-xs transition-colors hover:bg-orange-400 sm:inline-flex"
           >
-            <span>索取報價 / Request a Quote</span>
+            <span>{t(activeLocale, "索取報價", "Request a Quote")}</span>
             <ArrowUpRight className="h-4 w-4" />
           </Link>
 
@@ -126,9 +190,7 @@ export function SiteHeader() {
                       : "text-neutral-300 hover:bg-neutral-900 hover:text-white"
                   }`}
                 >
-                  <span>
-                    {item.labelZh} / {item.labelEn}
-                  </span>
+                  <span>{t(activeLocale, item.labelZh, item.labelEn)}</span>
                 </Link>
               );
             })}
@@ -137,7 +199,7 @@ export function SiteHeader() {
               onClick={() => setMobileOpen(false)}
               className="mt-2 inline-flex items-center justify-center gap-1.5 rounded-md bg-orange-500 px-4 py-2.5 text-sm font-semibold text-neutral-950 transition-colors hover:bg-orange-400"
             >
-              <span>索取報價 / Request a Quote</span>
+              <span>{t(activeLocale, "索取報價", "Request a Quote")}</span>
               <ArrowUpRight className="h-4 w-4" />
             </Link>
           </nav>

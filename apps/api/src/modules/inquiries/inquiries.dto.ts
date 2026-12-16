@@ -22,6 +22,15 @@ export class CreateInquiryDto {
     example: "Please quote 6 sets of 40mm acoustic office panels with wall mount installation.",
   })
   message!: string;
+
+  @ApiProperty({ description: "Signed challenge token from GET /inquiries/challenge" })
+  challengeToken!: string;
+
+  @ApiProperty({ example: "12", description: "Answer to the verification math question" })
+  challengeAnswer!: string;
+
+  @ApiPropertyOptional({ description: "Honeypot field (leave empty)" })
+  website?: string;
 }
 
 export class UpdateInquiryDto {

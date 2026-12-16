@@ -21,6 +21,8 @@ export interface AiAudioPart {
 export interface AiProvider {
   readonly providerName: string;
   getModelForMedia(hasImages: boolean): string;
-  generateJson(input: AiGenerateJsonInput): Promise<{ rawText: string }>;
+  generateJson(
+    input: AiGenerateJsonInput,
+  ): Promise<{ rawText: string; usedModel?: string }>;
   transcribe?(audio: AiAudioPart): Promise<string>;
 }

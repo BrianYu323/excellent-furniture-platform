@@ -141,7 +141,7 @@ export class AiJobsProcessor extends WorkerHost {
           },
         });
 
-        const { rawText } = await provider.generateJson({
+        const { rawText, usedModel } = await provider.generateJson({
           system,
           prompt: currentPrompt,
           media: nonAudioMedia,
@@ -151,6 +151,7 @@ export class AiJobsProcessor extends WorkerHost {
           where: { id: aiJobId },
           data: {
             rawOutput: rawText,
+            ...(usedModel ? { model: usedModel } : {}),
           },
         });
 

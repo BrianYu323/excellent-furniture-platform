@@ -38,14 +38,24 @@ export class AiProviderFactory {
     const mode = this.getAiMode();
 
     switch (mode) {
-      case "cloud_free":
+      case "cloud_free": {
+        const rawFallbackModels = this.getEnv("GEMINI_FALLBACK_MODELS");
+        const geminiFallbackModels = rawFallbackModels
+          ? rawFallbackModels
+              .split(",")
+              .map((m) => m.trim())
+              .filter(Boolean)
+          : undefined;
+
         return new GeminiProvider({
           geminiApiKey: this.getEnv("GEMINI_API_KEY"),
           geminiModel: this.getEnv("GEMINI_MODEL") ?? "gemini-3.5-flash-lite",
+          geminiFallbackModels,
           groqApiKey: this.getEnv("GROQ_API_KEY"),
           groqWhisperModel: this.getEnv("GROQ_WHISPER_MODEL") ?? "whisper-large-v3",
           groqWhisperLanguage: this.getEnv("GROQ_WHISPER_LANGUAGE"),
         });
+      }
 
       case "local_ollama":
         return new OllamaProvider({

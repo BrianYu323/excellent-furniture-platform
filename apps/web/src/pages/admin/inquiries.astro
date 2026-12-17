@@ -1,0 +1,8 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import AdminInquiriesPage from "../../components/admin/pages/AdminInquiriesPage";
+---
+
+<AdminLayout title="客戶查詢 / Inquiries | Admin Console">
+  <AdminInquiriesPage client:only="react" />
+</AdminLayout>

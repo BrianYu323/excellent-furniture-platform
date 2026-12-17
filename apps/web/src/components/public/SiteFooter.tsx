@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { ArrowRight, Clock, MapPin, Phone, Printer } from "lucide-react";
 import { DEFAULT_COMPANY_PROFILE } from "@repo/shared";
 import { t, type SiteLocale } from "@/lib/i18n";
@@ -52,40 +51,40 @@ export function SiteFooter({ locale }: SiteFooterProps) {
             </h3>
             <ul className="mt-4 space-y-2.5 text-sm">
               <li>
-                <Link
+                <a
                   href="/"
                   className="inline-flex items-center gap-1.5 text-neutral-300 transition-colors hover:text-orange-400"
                 >
                   <ArrowRight className="h-3.5 w-3.5 text-orange-400" />
                   <span>{t(locale, "首頁", "Home")}</span>
-                </Link>
+                </a>
               </li>
               <li>
-                <Link
+                <a
                   href="/products"
                   className="inline-flex items-center gap-1.5 text-neutral-300 transition-colors hover:text-orange-400"
                 >
                   <ArrowRight className="h-3.5 w-3.5 text-orange-400" />
                   <span>{t(locale, "產品目錄", "Products")}</span>
-                </Link>
+                </a>
               </li>
               <li>
-                <Link
+                <a
                   href="/cases"
                   className="inline-flex items-center gap-1.5 text-neutral-300 transition-colors hover:text-orange-400"
                 >
                   <ArrowRight className="h-3.5 w-3.5 text-orange-400" />
                   <span>{t(locale, "項目案例", "Projects")}</span>
-                </Link>
+                </a>
               </li>
               <li>
-                <Link
+                <a
                   href="/contact"
                   className="inline-flex items-center gap-1.5 text-neutral-300 transition-colors hover:text-orange-400"
                 >
                   <ArrowRight className="h-3.5 w-3.5 text-orange-400" />
                   <span>{t(locale, "索取報價", "Request a Quote")}</span>
-                </Link>
+                </a>
               </li>
             </ul>
           </div>
@@ -141,12 +140,12 @@ export function SiteFooter({ locale }: SiteFooterProps) {
           </p>
           <div className="flex flex-wrap items-center gap-4">
             <span>{t(locale, "香港九龍觀塘", "Kwun Tong, Kowloon, Hong Kong")}</span>
-            <Link
+            <a
               href="/llms.txt"
               className="text-neutral-500 transition-colors hover:text-orange-400"
             >
               AI Summary
-            </Link>
+            </a>
           </div>
         </div>
       </div>

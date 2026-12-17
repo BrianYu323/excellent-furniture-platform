@@ -1,0 +1,8 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import AdminDocumentsPage from "../../components/admin/pages/AdminDocumentsPage";
+---
+
+<AdminLayout title="報價與單據 / Documents | Admin Console">
+  <AdminDocumentsPage client:only="react" />
+</AdminLayout>

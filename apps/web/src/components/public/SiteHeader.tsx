@@ -1,7 +1,3 @@
-"use client";
-
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Globe, Menu, Phone, X } from "lucide-react";
 import { DEFAULT_COMPANY_PROFILE } from "@repo/shared";
@@ -29,11 +25,10 @@ function isNavActive(pathname: string, href: string): boolean {
 
 interface SiteHeaderProps {
   locale: SiteLocale;
+  pathname?: string;
 }
 
-export function SiteHeader({ locale }: SiteHeaderProps) {
-  const pathname = usePathname() ?? "/";
-  const router = useRouter();
+export function SiteHeader({ locale, pathname = "/" }: SiteHeaderProps) {
   const [activeLocale, setActiveLocale] = useState<SiteLocale>(locale);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -45,7 +40,7 @@ export function SiteHeader({ locale }: SiteHeaderProps) {
     if (next === activeLocale) return;
     setActiveLocale(next);
     document.cookie = `${LOCALE_COOKIE_NAME}=${next}; path=/; max-age=31536000; SameSite=Lax`;
-    router.refresh();
+    window.location.reload();
   }
 
   return (
@@ -108,7 +103,7 @@ export function SiteHeader({ locale }: SiteHeaderProps) {
       </div>
 
       <div className="mx-auto flex h-18 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <Link
+        <a
           href="/"
           className="group flex items-center gap-3 focus:outline-none"
           onClick={() => setMobileOpen(false)}
@@ -132,13 +127,13 @@ export function SiteHeader({ locale }: SiteHeaderProps) {
               )}
             </div>
           </div>
-        </Link>
+        </a>
 
         <nav aria-label="Primary" className="hidden items-center gap-1 lg:flex">
           {NAV_ITEMS.map((item) => {
             const active = isNavActive(pathname, item.href);
             return (
-              <Link
+              <a
                 key={item.href}
                 href={item.href}
                 className={`rounded-md px-3.5 py-2 text-sm font-medium transition-colors ${
@@ -148,19 +143,19 @@ export function SiteHeader({ locale }: SiteHeaderProps) {
                 }`}
               >
                 {t(activeLocale, item.labelZh, item.labelEn)}
-              </Link>
+              </a>
             );
           })}
         </nav>
 
         <div className="flex items-center gap-2.5">
-          <Link
+          <a
             href="/contact"
             className="hidden items-center gap-1.5 rounded-md bg-orange-500 px-4 py-2.5 text-sm font-semibold text-neutral-950 shadow-xs transition-colors hover:bg-orange-400 sm:inline-flex"
           >
             <span>{t(activeLocale, "索取報價", "Request a Quote")}</span>
             <ArrowUpRight className="h-4 w-4" />
-          </Link>
+          </a>
 
           <button
             type="button"
@@ -180,7 +175,7 @@ export function SiteHeader({ locale }: SiteHeaderProps) {
             {NAV_ITEMS.map((item) => {
               const active = isNavActive(pathname, item.href);
               return (
-                <Link
+                <a
                   key={item.href}
                   href={item.href}
                   onClick={() => setMobileOpen(false)}
@@ -191,17 +186,17 @@ export function SiteHeader({ locale }: SiteHeaderProps) {
                   }`}
                 >
                   <span>{t(activeLocale, item.labelZh, item.labelEn)}</span>
-                </Link>
+                </a>
               );
             })}
-            <Link
+            <a
               href="/contact"
               onClick={() => setMobileOpen(false)}
               className="mt-2 inline-flex items-center justify-center gap-1.5 rounded-md bg-orange-500 px-4 py-2.5 text-sm font-semibold text-neutral-950 transition-colors hover:bg-orange-400"
             >
               <span>{t(activeLocale, "索取報價", "Request a Quote")}</span>
               <ArrowUpRight className="h-4 w-4" />
-            </Link>
+            </a>
           </nav>
         </div>
       )}

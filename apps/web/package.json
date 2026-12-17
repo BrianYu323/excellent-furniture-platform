@@ -3,26 +3,28 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev -p 3000",
-    "build": "next build",
-    "start": "next start -p 3000",
-    "typecheck": "tsc --noEmit",
+    "dev": "astro dev --port 3000",
+    "build": "astro build",
+    "start": "astro preview --port 3000",
+    "typecheck": "astro check && tsc --noEmit",
     "test": "echo \"Wave 0: Web unit tests deferred to Wave 1\"",
-    "clean": "node -e \"require('fs').rmSync('.next', { recursive: true, force: true })\""
+    "clean": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true }); require('fs').rmSync('.astro', { recursive: true, force: true })\""
   },
   "dependencies": {
+    "@astrojs/cloudflare": "^15.0.0",
+    "@astrojs/react": "^7.1.10",
     "@repo/shared": "workspace:*",
+    "@tailwindcss/vite": "^4.3.5",
+    "astro": "^7.5.1",
     "lucide-react": "^1.91.0",
-    "next": "^15.3.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "^4.1.0",
+    "@astrojs/check": "^0.9.12",
     "@types/node": "^22.10.0",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
-    "postcss": "^8.5.0",
     "tailwindcss": "^4.1.0",
     "typescript": "^5.8.0"
   }

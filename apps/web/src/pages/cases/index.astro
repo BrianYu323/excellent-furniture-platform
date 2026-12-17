@@ -1,0 +1,31 @@
+---
+import PublicLayout from "../../layouts/PublicLayout.astro";
+import { CasesListView } from "@/components/public/views/CasesListView";
+import { getCases } from "@/lib/api";
+import { getServerLocale } from "@/lib/i18n-server";
+
+const locale = getServerLocale(Astro.cookies);
+const q = Astro.url.searchParams.get("q")?.trim() || undefined;
+const rawPage = Number.parseInt(Astro.url.searchParams.get("page") ?? "1", 10);
+const page = Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1;
+const pageSize = 12;
+
+const caseResult = await getCases({ q, page, pageSize });
+---
+
+<PublicLayout
+  locale={locale}
+  title="項目案例 / Projects"
+  description="Explore completed commercial office furniture installations and turnkey fit-out case studies across Hong Kong."
+  canonicalPath="/cases"
+  ogTitle="項目案例 / Completed Hong Kong Office Projects"
+  ogDescription="Real commercial office workstation, partition, and boardroom installations in Hong Kong."
+>
+  <CasesListView
+    locale={locale}
+    q={q}
+    page={page}
+    pageSize={pageSize}
+    caseResult={caseResult}
+  />
+</PublicLayout>

@@ -1,0 +1,37 @@
+---
+import PublicLayout from "../../layouts/PublicLayout.astro";
+import { ProductsCatalogView } from "@/components/public/views/ProductsCatalogView";
+import { getProductCategories, getProducts } from "@/lib/api";
+import { getServerLocale } from "@/lib/i18n-server";
+
+const locale = getServerLocale(Astro.cookies);
+const category = Astro.url.searchParams.get("category")?.trim() || undefined;
+const q = Astro.url.searchParams.get("q")?.trim() || undefined;
+const rawPage = Number.parseInt(Astro.url.searchParams.get("page") ?? "1", 10);
+const page = Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1;
+const pageSize = 12;
+
+const [categories, productResult] = await Promise.all([
+  getProductCategories(),
+  getProducts({ category, q, page, pageSize }),
+]);
+---
+
+<PublicLayout
+  locale={locale}
+  title="產品目錄 / Products"
+  description="Browse commercial office furniture in HKD: modular workstations, 40mm partitions, ergonomic seating, filing cabinets, and meeting tables in Hong Kong."
+  canonicalPath="/products"
+  ogTitle="產品目錄 / Commercial Office Furniture | Excellent Office Furniture"
+  ogDescription="Itemized HKD commercial office furniture catalog with specifications and custom sizing in Hong Kong."
+>
+  <ProductsCatalogView
+    locale={locale}
+    category={category}
+    q={q}
+    page={page}
+    pageSize={pageSize}
+    categories={categories}
+    productResult={productResult}
+  />
+</PublicLayout>

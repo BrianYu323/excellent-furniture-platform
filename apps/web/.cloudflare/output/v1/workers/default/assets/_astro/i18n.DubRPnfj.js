@@ -1,0 +1,1 @@
+var e=`eof_lang`;function t(e,t,n){return e===`en`?n:t}export{t as n,e as t};

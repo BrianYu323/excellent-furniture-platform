@@ -1,0 +1,31 @@
+---
+import PublicLayout from "../../layouts/PublicLayout.astro";
+import { CaseDetailView } from "@/components/public/views/CaseDetailView";
+import { getCase } from "@/lib/api";
+import { getServerLocale } from "@/lib/i18n-server";
+
+const locale = getServerLocale(Astro.cookies);
+const slug = Astro.params.slug ?? "";
+const caseItem = await getCase(slug);
+
+if (!caseItem) {
+  return Astro.rewrite("/404");
+}
+
+const title = caseItem.titleZh ? `${caseItem.titleEn} (${caseItem.titleZh})` : caseItem.titleEn;
+const canonicalPath = `/cases/${encodeURIComponent(caseItem.slug)}`;
+const description = caseItem.summaryEn || caseItem.summaryZh || caseItem.titleEn;
+---
+
+<PublicLayout
+  locale={locale}
+  title={title}
+  description={description}
+  canonicalPath={canonicalPath}
+  ogType="article"
+  ogTitle={title}
+  ogDescription={description}
+  ogImage={caseItem.imageUrls[0]}
+>
+  <CaseDetailView locale={locale} caseItem={caseItem} />
+</PublicLayout>

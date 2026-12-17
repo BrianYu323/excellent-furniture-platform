@@ -1,0 +1,8 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import AdminLoginPage from "../../components/admin/pages/AdminLoginPage";
+---
+
+<AdminLayout title="員工登入 / Admin Login">
+  <AdminLoginPage client:only="react" />
+</AdminLayout>

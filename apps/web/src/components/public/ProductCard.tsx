@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { ArrowRight, Ruler } from "lucide-react";
 import { formatHkdFromCents } from "@repo/shared";
 import type { ProductDto } from "@/lib/api";
@@ -34,7 +33,7 @@ export function ProductCard({ product, locale = "zh" }: ProductCardProps) {
       : product.titleZh;
 
   return (
-    <Link
+    <a
       href={href}
       className="group flex flex-col overflow-hidden rounded-lg border border-neutral-800 bg-neutral-900 transition-all hover:-translate-y-0.5 hover:border-orange-500/60 hover:shadow-lg hover:shadow-orange-500/5"
     >
@@ -82,6 +81,6 @@ export function ProductCard({ product, locale = "zh" }: ProductCardProps) {
           </span>
         </div>
       </div>
-    </Link>
+    </a>
   );
 }

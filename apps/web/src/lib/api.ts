@@ -113,7 +113,12 @@ export class ApiRequestError extends Error {
 }
 
 export function getApiBaseUrl(): string {
-  const raw = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
+  const raw =
+    import.meta.env.PUBLIC_API_URL ||
+    (typeof process !== "undefined"
+      ? process.env?.PUBLIC_API_URL || process.env?.NEXT_PUBLIC_API_URL
+      : undefined) ||
+    "http://localhost:3001";
   return raw.replace(/\/+$/, "");
 }
 

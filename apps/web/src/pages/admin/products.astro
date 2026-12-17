@@ -1,0 +1,8 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import AdminProductsPage from "../../components/admin/pages/AdminProductsPage";
+---
+
+<AdminLayout title="產品管理 / Products | Admin Console">
+  <AdminProductsPage client:only="react" />
+</AdminLayout>

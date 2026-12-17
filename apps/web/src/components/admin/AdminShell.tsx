@@ -1,7 +1,3 @@
-"use client";
-
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   Building2,
@@ -62,8 +58,8 @@ export function AdminShell({
   actions,
   children,
 }: AdminShellProps) {
-  const pathname = usePathname() ?? "/admin";
-  const router = useRouter();
+  const pathname =
+    typeof window !== "undefined" ? window.location.pathname : "/admin";
   const [user, setUser] = useState<AdminUser | null>(null);
   const [checking, setChecking] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -74,7 +70,7 @@ export function AdminShell({
     async function verifySession() {
       const token = getAdminToken();
       if (!token) {
-        router.replace("/admin/login");
+        window.location.replace("/admin/login");
         return;
       }
 
@@ -92,7 +88,7 @@ export function AdminShell({
       } catch {
         clearAdminSession();
         if (!cancelled) {
-          router.replace("/admin/login");
+          window.location.replace("/admin/login");
         }
       }
     }
@@ -101,11 +97,11 @@ export function AdminShell({
     return () => {
       cancelled = true;
     };
-  }, [router]);
+  }, []);
 
   function handleLogout() {
     clearAdminSession();
-    router.replace("/admin/login");
+    window.location.replace("/admin/login");
   }
 
   if (checking) {
@@ -140,7 +136,7 @@ export function AdminShell({
             const Icon = item.icon;
             const active = isActiveNav(pathname, item.href);
             return (
-              <Link
+              <a
                 key={item.href}
                 href={item.href}
                 className={`flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors ${
@@ -153,20 +149,20 @@ export function AdminShell({
                 <span className="truncate">
                   {item.labelZh} · {item.labelEn}
                 </span>
-              </Link>
+              </a>
             );
           })}
         </nav>
 
         <div className="border-t border-neutral-800 p-4 space-y-3">
-          <Link
+          <a
             href="/"
             target="_blank"
             className="flex items-center justify-between rounded-md border border-neutral-800 bg-neutral-900 px-3 py-2 text-xs text-neutral-300 transition-colors hover:border-orange-500/50 hover:text-orange-400"
           >
             <span>瀏覽公開網站 / Public Site</span>
             <ExternalLink className="h-3.5 w-3.5" />
-          </Link>
+          </a>
 
           {user && (
             <div className="rounded-md border border-neutral-800 bg-neutral-950 px-3 py-2.5">
@@ -222,7 +218,7 @@ export function AdminShell({
                 const Icon = item.icon;
                 const active = isActiveNav(pathname, item.href);
                 return (
-                  <Link
+                  <a
                     key={item.href}
                     href={item.href}
                     onClick={() => setMobileOpen(false)}
@@ -236,7 +232,7 @@ export function AdminShell({
                     <span>
                       {item.labelZh} · {item.labelEn}
                     </span>
-                  </Link>
+                  </a>
                 );
               })}
               <button

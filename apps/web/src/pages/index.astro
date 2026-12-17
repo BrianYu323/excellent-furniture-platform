@@ -1,0 +1,29 @@
+---
+import PublicLayout from "../layouts/PublicLayout.astro";
+import { HomeView } from "@/components/public/views/HomeView";
+import { getCases, getProductCategories, getProducts } from "@/lib/api";
+import { getServerLocale } from "@/lib/i18n-server";
+
+const locale = getServerLocale(Astro.cookies);
+const [categories, featuredProducts, featuredCases] = await Promise.all([
+  getProductCategories(),
+  getProducts({ page: 1, pageSize: 4 }),
+  getCases({ page: 1, pageSize: 3 }),
+]);
+---
+
+<PublicLayout
+  locale={locale}
+  title="香港商業辦公家俬及寫字樓工程"
+  description="Over 30 years supplying Hong Kong offices with 40mm partitions, modular workstations, ergonomic seating, filing storage, and turnkey fit-out. Showroom in Kwun Tong (Tel: 2545 0405)."
+  canonicalPath="/"
+  ogTitle="Excellent Office Furniture Limited | 卓越辦公家俬有限公司"
+  ogDescription="Hong Kong B2B commercial office furniture supplier in Kwun Tong: modular workstations, partitions, ergonomic seating, and turnkey fit-out."
+>
+  <HomeView
+    locale={locale}
+    categories={categories}
+    featuredProducts={featuredProducts}
+    featuredCases={featuredCases}
+  />
+</PublicLayout>

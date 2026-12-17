@@ -1,0 +1,8 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import AdminCasesPage from "../../components/admin/pages/AdminCasesPage";
+---
+
+<AdminLayout title="項目案例 / Cases | Admin Console">
+  <AdminCasesPage client:only="react" />
+</AdminLayout>

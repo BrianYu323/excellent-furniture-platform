@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { ArrowRight, Building, MapPin } from "lucide-react";
 import type { CaseDto } from "@/lib/api";
 import { t, type SiteLocale } from "@/lib/i18n";
@@ -21,7 +20,7 @@ export function CaseCard({ caseItem, locale = "zh" }: CaseCardProps) {
       : caseItem.titleZh;
 
   return (
-    <Link
+    <a
       href={`/cases/${encodeURIComponent(caseItem.slug)}`}
       className="group flex flex-col overflow-hidden rounded-lg border border-neutral-800 bg-neutral-900 transition-all hover:-translate-y-0.5 hover:border-orange-500/60 hover:shadow-lg hover:shadow-orange-500/5"
     >
@@ -80,6 +79,6 @@ export function CaseCard({ caseItem, locale = "zh" }: CaseCardProps) {
           <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
         </div>
       </div>
-    </Link>
+    </a>
   );
 }

@@ -1,0 +1,98 @@
+---
+import "../styles/global.css";
+import { SiteHeader } from "@/components/public/SiteHeader";
+import { SiteFooter } from "@/components/public/SiteFooter";
+import type { SiteLocale } from "@/lib/i18n";
+import { toAbsoluteUrl } from "@/lib/seo";
+
+interface Props {
+  locale: SiteLocale;
+  title?: string;
+  description?: string;
+  canonicalPath?: string;
+  ogType?: "website" | "article";
+  ogTitle?: string;
+  ogDescription?: string;
+  ogImage?: string;
+  noindex?: boolean;
+  jsonLd?: Record<string, unknown> | Array<Record<string, unknown>>;
+}
+
+const DEFAULT_TITLE = "Excellent Office Furniture Limited | 卓越辦公家俬有限公司";
+const DEFAULT_DESCRIPTION =
+  "Hong Kong B2B commercial office furniture supplier in Kwun Tong: 40mm acoustic office partitions, modular workstations, ergonomic chairs, steel filing cabinets, and turnkey fit-out.";
+
+const {
+  locale,
+  title,
+  description = DEFAULT_DESCRIPTION,
+  canonicalPath,
+  ogType = "website",
+  ogTitle,
+  ogDescription,
+  ogImage,
+  noindex = false,
+  jsonLd,
+} = Astro.props;
+
+const fullTitle = title ? `${title} | Excellent Office Furniture Limited` : DEFAULT_TITLE;
+const resolvedOgTitle = ogTitle ?? fullTitle;
+const resolvedOgDescription = ogDescription ?? description;
+const canonicalUrl = canonicalPath ? toAbsoluteUrl(canonicalPath) : toAbsoluteUrl(Astro.url.pathname);
+const resolvedOgImage = ogImage
+  ? ogImage.startsWith("http")
+    ? ogImage
+    : toAbsoluteUrl(ogImage)
+  : toAbsoluteUrl("/images/logo.jpg");
+
+const jsonLdList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
+---
+
+<!doctype html>
+<html lang={locale === "zh" ? "zh-HK" : "en"}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <meta
+      name="keywords"
+      content="Hong Kong office furniture, 辦公家俬, 寫字樓屏風, 辦公椅, 工作檯組, Kwun Tong office furniture, 40mm office partition, turnkey office fit-out Hong Kong, Excellent Office Furniture Limited, 卓越辦公家俬"
+    />
+    <meta name="robots" content={noindex ? "noindex, nofollow" : "index, follow"} />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" href="/images/logo.jpg" />
+    <link rel="apple-touch-icon" href="/images/logo.jpg" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content={ogType} />
+    <meta property="og:locale" content="zh_HK" />
+    <meta property="og:locale:alternate" content="en_HK" />
+    <meta property="og:site_name" content={DEFAULT_TITLE} />
+    <meta property="og:title" content={resolvedOgTitle} />
+    <meta property="og:description" content={resolvedOgDescription} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={resolvedOgImage} />
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={resolvedOgTitle} />
+    <meta name="twitter:description" content={resolvedOgDescription} />
+    <meta name="twitter:image" content={resolvedOgImage} />
+
+    {
+      jsonLdList.map((entry) => (
+        <script is:inline type="application/ld+json" set:html={JSON.stringify(entry)} />
+      ))
+    }
+  </head>
+  <body class="min-h-screen bg-neutral-950 text-neutral-100 antialiased">
+    <div class="flex min-h-screen flex-col bg-neutral-950 text-neutral-100">
+      <SiteHeader client:load locale={locale} pathname={Astro.url.pathname} />
+      <main class="flex-1">
+        <slot />
+      </main>
+      <SiteFooter locale={locale} />
+    </div>
+  </body>
+</html>

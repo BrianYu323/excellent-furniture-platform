@@ -1,0 +1,8 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import AdminOverviewPage from "../../components/admin/pages/AdminOverviewPage";
+---
+
+<AdminLayout title="後台總覽 / Overview | Admin Console">
+  <AdminOverviewPage client:only="react" />
+</AdminLayout>

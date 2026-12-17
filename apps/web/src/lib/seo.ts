@@ -46,7 +46,12 @@ export const HOME_FAQS: FaqItem[] = [
 ];
 
 export function getSiteUrl(): string {
-  const raw = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+  const raw =
+    import.meta.env.PUBLIC_SITE_URL ||
+    (typeof process !== "undefined"
+      ? process.env?.PUBLIC_SITE_URL || process.env?.NEXT_PUBLIC_SITE_URL
+      : undefined) ||
+    "http://localhost:3000";
   return raw.replace(/\/+$/, "");
 }
 

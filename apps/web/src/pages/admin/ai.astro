@@ -1,0 +1,8 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import AdminAiPage from "../../components/admin/pages/AdminAiPage";
+---
+
+<AdminLayout title="AI 助手 / AI Workbench | Admin Console">
+  <AdminAiPage client:only="react" />
+</AdminLayout>

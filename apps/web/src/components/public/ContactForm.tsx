@@ -1,7 +1,4 @@
-"use client";
-
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import Link from "next/link";
 import {
   AlertCircle,
   CheckCircle2,
@@ -235,12 +232,12 @@ export function ContactForm({
               >
                 {t(locale, "提交另一項查詢", "Submit Another Inquiry")}
               </button>
-              <Link
+              <a
                 href="/products"
                 className="rounded-md bg-orange-500 px-4 py-2 text-sm font-semibold text-neutral-950 transition-colors hover:bg-orange-400"
               >
                 {t(locale, "瀏覽產品目錄", "Browse Products")}
-              </Link>
+              </a>
             </div>
           </div>
         </div>

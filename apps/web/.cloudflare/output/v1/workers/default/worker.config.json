@@ -1,1 +1,0 @@
-{"name":"repo-web","compatibilityDate":"2026-12-08","env":{"SESSION":{"type":"kv"},"ASSETS":{"type":"assets"}},"manifest":{"type":"partial","mainModule":"entry.mjs","modules":{}}}

@@ -93,13 +93,23 @@ export function buildValidationRetryPrompt(
 export function buildProductDraftPrompt(
   notes?: string | null,
   transcript?: string | null,
+  existingCategories?: string[],
 ): { system: string; prompt: string } {
+  const cleanedCategories = (existingCategories ?? [])
+    .map((c) => c.trim())
+    .filter(Boolean);
+  const categoryRule =
+    cleanedCategories.length > 0
+      ? `- Prefer selecting "category" from this existing managed category list whenever applicable: ${cleanedCategories.join(", ")}.`
+      : null;
+
   const system = [
     "You are a B2B office furniture catalog assistant for Excellent Office Furniture Limited in Hong Kong.",
     "Extract structured product draft metadata from the supplied images, voice transcript, and/or staff notes.",
     "STRICT RULES:",
     "- NEVER output prices, unit prices, costs, discounts, totals, currency amounts, or document numbers.",
     "- NEVER invent dimensions or materials that are not supported by the inputs; record unknowns in missingDetails.",
+    ...(categoryRule ? [categoryRule] : []),
     "- Output ONLY a single valid JSON object matching the exact schema below (no markdown fences, no prose).",
     "",
     "Required JSON schema (AiProductDraftOutput):",

@@ -131,6 +131,17 @@ model Product {
   @@map("products")
 }
 
+model ProductCategory {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([sortOrder, name])
+  @@map("product_categories")
+}
+
 model CaseStudy {
   id               String   @id @default(cuid())
   slug             String   @unique

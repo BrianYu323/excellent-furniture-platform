@@ -29,6 +29,8 @@ import {
   UpdateProductDto,
 } from "./products.dto";
 import {
+  type CreateProductCategoryInput,
+  CreateProductCategorySchema,
   type CreateProductInput,
   CreateProductSchema,
   type DeleteProductImageInput,
@@ -169,5 +171,26 @@ export class AdminProductsController {
     query: ListAdminProductsQuery,
   ) {
     return this.productsService.listAdmin(query);
+  }
+
+  @Get("categories")
+  @ApiOperation({ summary: "List managed product categories with product counts" })
+  async listCategories() {
+    return this.productsService.listAdminCategories();
+  }
+
+  @Post("categories")
+  @ApiOperation({ summary: "Create a managed product category" })
+  async createCategory(
+    @Body(new ZodValidationPipe(CreateProductCategorySchema))
+    body: CreateProductCategoryInput,
+  ) {
+    return this.productsService.createCategory(body.name);
+  }
+
+  @Delete("categories/:id")
+  @ApiOperation({ summary: "Delete an unused managed product category" })
+  async deleteCategory(@Param("id") id: string) {
+    return this.productsService.deleteCategory(id);
   }
 }

@@ -125,8 +125,26 @@ export class AiJobsProcessor extends WorkerHost {
       }
 
       const isProductDraft = aiJob.jobType === "PRODUCT_DRAFT_FROM_MEDIA";
+      let existingCategories: string[] = [];
+      if (isProductDraft) {
+        const managedRows = await this.prisma.productCategory.findMany({
+          select: { name: true },
+          orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+        });
+        if (managedRows.length > 0) {
+          existingCategories = managedRows.map((r) => r.name);
+        } else {
+          const fallbackRows = await this.prisma.product.findMany({
+            distinct: ["category"],
+            select: { category: true },
+            orderBy: { category: "asc" },
+          });
+          existingCategories = fallbackRows.map((r) => r.category);
+        }
+      }
+
       const { system, prompt: basePrompt } = isProductDraft
-        ? buildProductDraftPrompt(aiJob.inputText, transcript)
+        ? buildProductDraftPrompt(aiJob.inputText, transcript, existingCategories)
         : buildRfqParsePrompt(aiJob.inputText, transcript);
 
       const maxCalls = Math.max(1, aiJob.maxAttempts || 3);

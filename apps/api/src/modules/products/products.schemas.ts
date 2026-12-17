@@ -98,3 +98,9 @@ export const SetProductCoverImageSchema = z.object({
 });
 
 export type SetProductCoverImageInput = z.infer<typeof SetProductCoverImageSchema>;
+
+export const CreateProductCategorySchema = z.object({
+  name: z.string().trim().min(1, "Category name is required").max(80),
+});
+
+export type CreateProductCategoryInput = z.infer<typeof CreateProductCategorySchema>;

@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
-import { FileText, Loader2, Mail, MapPin, Phone, RefreshCw } from "lucide-react";
+import { Clock, FileText, Loader2, Mail, MapPin, Phone, RefreshCw, Send } from "lucide-react";
 import { AdminShell } from "@/components/admin/AdminShell";
 import {
   DOC_PREFILL_STORAGE_KEY,
+  adminGetWorkflowStatus,
   adminListInquiries,
+  adminRunInquiryDigest,
   adminUpdateInquiry,
   type InquiryDto,
   type InquiryStatus,
+  type WorkflowStatusDto,
 } from "@/lib/admin-api";
 
 const INQUIRY_STATUSES: InquiryStatus[] = ["NEW", "REVIEWED", "QUOTED", "ARCHIVED"];
@@ -19,6 +22,17 @@ export default function AdminInquiriesPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [selected, setSelected] = useState<InquiryDto | null>(null);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [workflowStatus, setWorkflowStatus] = useState<WorkflowStatusDto | null>(null);
+  const [runningDigest, setRunningDigest] = useState(false);
+
+  const loadWorkflowStatus = useCallback(async () => {
+    try {
+      const status = await adminGetWorkflowStatus();
+      setWorkflowStatus(status);
+    } catch {
+      // Ignore non-critical workflow status errors in the inquiries list.
+    }
+  }, []);
 
   const loadInquiries = useCallback(async () => {
     setLoading(true);
@@ -43,7 +57,23 @@ export default function AdminInquiriesPage() {
 
   useEffect(() => {
     void loadInquiries();
+    void loadWorkflowStatus();
   }, [statusFilter]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function handleRunInquiryDigest() {
+    setRunningDigest(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await adminRunInquiryDigest();
+      setNotice(res.message);
+      await loadWorkflowStatus();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to run inquiry digest");
+    } finally {
+      setRunningDigest(false);
+    }
+  }
 
   async function handleStatusChange(id: string, status: InquiryStatus) {
     setUpdatingId(id);
@@ -109,6 +139,55 @@ export default function AdminInquiriesPage() {
       {notice && (
         <div className="mb-5 rounded-md border border-orange-500/40 bg-orange-950/40 px-4 py-3 text-sm text-orange-200">
           {notice}
+        </div>
+      )}
+
+      {workflowStatus && (
+        <div className="mb-5 flex flex-col justify-between gap-3 rounded-lg border border-neutral-800 bg-neutral-900/90 px-4 py-3 sm:flex-row sm:items-center">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-neutral-300">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-orange-400">
+              <Clock className="h-3.5 w-3.5" />
+              <span>每日 08:30 HKT 自動電郵摘要</span>
+            </span>
+            <span>
+              模式：
+              <strong className="text-white uppercase">
+                {workflowStatus.emailProvider === "console"
+                  ? "未設定 (Console 預覽)"
+                  : workflowStatus.emailProvider}
+              </strong>
+            </span>
+            <span>
+              收件人：
+              <strong className="text-white">
+                {workflowStatus.recipientsConfigured
+                  ? `已設定 (${workflowStatus.recipientsCount})`
+                  : "未設定 WORKFLOW_ALERT_TO"}
+              </strong>
+            </span>
+            <span>
+              現時未看 (NEW)：
+              <strong className="text-orange-400">{workflowStatus.currentUnreadCount} 宗</strong>
+            </span>
+            {workflowStatus.nextRunAt && (
+              <span className="text-neutral-400">
+                下次執行：{new Date(workflowStatus.nextRunAt).toLocaleString("zh-HK")}
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            disabled={runningDigest}
+            onClick={() => void handleRunInquiryDigest()}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-orange-500/40 bg-orange-500/15 px-3 py-1.5 text-xs font-semibold text-orange-300 hover:bg-orange-500 hover:text-neutral-950 disabled:opacity-50"
+          >
+            {runningDigest ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Send className="h-3.5 w-3.5" />
+            )}
+            <span>立即測試發送 / Test Digest</span>
+          </button>
         </div>
       )}
 

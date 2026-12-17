@@ -27,6 +27,15 @@ export interface ProductResponseDto extends Product {
   imageUrls: string[];
 }
 
+export interface ProductCategoryDto {
+  id: string;
+  name: string;
+  sortOrder: number;
+  productCount: number;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
 export interface PaginatedProductsResponse {
   items: ProductResponseDto[];
   total: number;
@@ -223,6 +232,7 @@ export class ProductsService {
           status: input.status,
         },
       });
+      await this.ensureCategoryExists(product.category);
       return this.toProductDto(product);
     } catch (error) {
       if (
@@ -281,6 +291,7 @@ export class ProductsService {
           ...(input.status !== undefined ? { status: input.status } : {}),
         },
       });
+      await this.ensureCategoryExists(updated.category);
       return this.toProductDto(updated);
     } catch (error) {
       if (
@@ -419,5 +430,95 @@ export class ProductsService {
     }
 
     return this.toProductDto(updated);
+  }
+
+  private async ensureCategoryExists(name: string): Promise<void> {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    await this.prisma.productCategory.createMany({
+      data: [{ name: trimmed }],
+      skipDuplicates: true,
+    });
+  }
+
+  private async syncCategoriesFromProducts(): Promise<void> {
+    const distinctRows = await this.prisma.product.findMany({
+      distinct: ["category"],
+      select: { category: true },
+    });
+    const names = Array.from(
+      new Set(distinctRows.map((row) => row.category.trim()).filter(Boolean)),
+    );
+    if (names.length === 0) return;
+
+    await this.prisma.productCategory.createMany({
+      data: names.map((name) => ({ name })),
+      skipDuplicates: true,
+    });
+  }
+
+  async listAdminCategories(): Promise<ProductCategoryDto[]> {
+    await this.syncCategoriesFromProducts();
+
+    const [categories, groupedCounts] = await Promise.all([
+      this.prisma.productCategory.findMany({
+        orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+      }),
+      this.prisma.product.groupBy({
+        by: ["category"],
+        _count: { _all: true },
+      }),
+    ]);
+
+    const countMap = new Map<string, number>(
+      groupedCounts.map((row) => [row.category, row._count._all]),
+    );
+
+    return categories.map((cat) => ({
+      ...cat,
+      productCount: countMap.get(cat.name) ?? 0,
+    }));
+  }
+
+  async createCategory(name: string): Promise<ProductCategoryDto> {
+    const trimmed = name.trim();
+    const existing = await this.prisma.productCategory.findFirst({
+      where: {
+        name: { equals: trimmed, mode: "insensitive" },
+      },
+    });
+
+    if (existing) {
+      throw new ConflictException(`產品分類「${existing.name}」已存在`);
+    }
+
+    const created = await this.prisma.productCategory.create({
+      data: { name: trimmed },
+    });
+
+    return {
+      ...created,
+      productCount: 0,
+    };
+  }
+
+  async deleteCategory(id: string): Promise<{ deleted: true; id: string }> {
+    const found = await this.prisma.productCategory.findUnique({ where: { id } });
+    if (!found) {
+      throw new NotFoundException(`Product category "${id}" not found`);
+    }
+
+    const productCount = await this.prisma.product.count({
+      where: { category: found.name },
+    });
+
+    if (productCount > 0) {
+      throw new ConflictException(
+        `無法刪除：目前仍有 ${productCount} 個產品使用「${found.name}」分類，請先更改該批產品的分類。`,
+      );
+    }
+
+    await this.prisma.productCategory.delete({ where: { id } });
+    return { deleted: true, id };
   }
 }

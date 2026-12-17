@@ -8,6 +8,7 @@ import { DocumentsModule } from "./modules/documents/documents.module";
 import { InquiriesModule } from "./modules/inquiries/inquiries.module";
 import { PdfModule } from "./modules/pdf/pdf.module";
 import { ProductsModule } from "./modules/products/products.module";
+import { WorkflowsModule } from "./modules/workflows/workflows.module";
 import { PrismaModule } from "./prisma/prisma.module";
 import { StorageModule } from "./storage/storage.module";
 
@@ -26,6 +27,7 @@ import { StorageModule } from "./storage/storage.module";
     DocumentsModule,
     InquiriesModule,
     AiJobsModule,
+    WorkflowsModule,
     PdfModule,
   ],
 })

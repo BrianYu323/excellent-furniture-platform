@@ -4,11 +4,13 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
   Archive,
   Edit3,
+  FolderPlus,
   ImagePlus,
   Loader2,
   Plus,
   Search,
   Star,
+  Tags,
   Trash2,
   X,
 } from "lucide-react";
@@ -23,11 +25,15 @@ import {
   AI_PRODUCT_DRAFT_STORAGE_KEY,
   adminArchiveProduct,
   adminCreateProduct,
+  adminCreateProductCategory,
+  adminDeleteProductCategory,
   adminDeleteProductImage,
+  adminListProductCategories,
   adminListProducts,
   adminSetProductCoverImage,
   adminUpdateProduct,
   adminUploadProductImages,
+  type ProductCategoryDto,
 } from "@/lib/admin-api";
 import { centsToHkdInput, hkdInputToCents } from "@/lib/money";
 
@@ -86,6 +92,7 @@ function splitCommaList(raw: string): string[] {
 export default function AdminProductsPage() {
   const [products, setProducts] = useState<ProductDto[]>([]);
   const [total, setTotal] = useState(0);
+  const [categories, setCategories] = useState<ProductCategoryDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -99,6 +106,22 @@ export default function AdminProductsPage() {
   const [saving, setSaving] = useState(false);
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
   const [uploadingImages, setUploadingImages] = useState(false);
+
+  const [categoryModalOpen, setCategoryModalOpen] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState("");
+  const [savingCategory, setSavingCategory] = useState(false);
+  const [deletingCategoryId, setDeletingCategoryId] = useState<string | null>(null);
+  const [categoryError, setCategoryError] = useState<string | null>(null);
+
+  const loadCategories = useCallback(async () => {
+    try {
+      const list = await adminListProductCategories();
+      setCategories(list);
+      return list;
+    } catch {
+      return [];
+    }
+  }, []);
 
   const loadProducts = useCallback(async () => {
     setLoading(true);
@@ -123,6 +146,10 @@ export default function AdminProductsPage() {
     void loadProducts();
   }, [loadProducts]);
 
+  useEffect(() => {
+    void loadCategories();
+  }, [loadCategories]);
+
   // Pick up AI product draft handoff from /admin/ai
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -136,13 +163,14 @@ export default function AdminProductsPage() {
       window.sessionStorage.removeItem(AI_PRODUCT_DRAFT_STORAGE_KEY);
       const skuPrefix = draft.suggestedSkuPrefix?.trim() || "EX-AI";
       const suffix = String(Date.now()).slice(-4);
+      const draftCat = draft.category?.trim() || "";
       setEditingProduct(null);
       setForm({
         sku: `${skuPrefix}-${suffix}`,
         slug: "",
         titleEn: draft.titleEn ?? "",
         titleZh: draft.titleZh ?? "",
-        category: draft.category ?? "Workstations",
+        category: draftCat || (categories[0]?.name ?? "Workstations"),
         descriptionEn: draft.descriptionEn ?? "",
         descriptionZh: draft.descriptionZh ?? "",
         lengthMm: "",
@@ -156,18 +184,66 @@ export default function AdminProductsPage() {
       });
       setPendingFiles([]);
       setModalOpen(true);
-      setNotice("已載入 AI 產品草稿，請填寫 HK$ 單價並確認儲存。");
+      setNotice("已載入 AI 產品草稿，請選擇分類並填寫 HK$ 單價後儲存。");
     } catch {
       // ignore invalid draft
     }
-  }, []);
+  }, [categories]);
 
   function openCreateModal() {
     setEditingProduct(null);
-    setForm(EMPTY_FORM);
+    setForm({
+      ...EMPTY_FORM,
+      category: categories[0]?.name ?? EMPTY_FORM.category,
+    });
     setPendingFiles([]);
     setError(null);
     setModalOpen(true);
+  }
+
+  function openCategoryModal() {
+    setNewCategoryName("");
+    setCategoryError(null);
+    setCategoryModalOpen(true);
+  }
+
+  async function handleCreateCategory(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const trimmed = newCategoryName.trim();
+    if (!trimmed) {
+      setCategoryError("請輸入產品分類名稱 / Enter a category name.");
+      return;
+    }
+
+    setSavingCategory(true);
+    setCategoryError(null);
+    try {
+      const created = await adminCreateProductCategory(trimmed);
+      setNewCategoryName("");
+      await loadCategories();
+      if (modalOpen) {
+        setForm((prev) => ({ ...prev, category: created.name }));
+      }
+      setNotice(`已新增產品分類「${created.name}」`);
+    } catch (err) {
+      setCategoryError(err instanceof Error ? err.message : "Failed to create category");
+    } finally {
+      setSavingCategory(false);
+    }
+  }
+
+  async function handleDeleteCategory(cat: ProductCategoryDto) {
+    setDeletingCategoryId(cat.id);
+    setCategoryError(null);
+    try {
+      await adminDeleteProductCategory(cat.id);
+      await loadCategories();
+      setNotice(`已刪除產品分類「${cat.name}」`);
+    } catch (err) {
+      setCategoryError(err instanceof Error ? err.message : "Failed to delete category");
+    } finally {
+      setDeletingCategoryId(null);
+    }
   }
 
   function openEditModal(product: ProductDto) {
@@ -247,7 +323,7 @@ export default function AdminProductsPage() {
           : `已新增產品 ${saved.sku} / Created ${saved.sku}`,
       );
       setModalOpen(false);
-      await loadProducts();
+      await Promise.all([loadProducts(), loadCategories()]);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save product");
     } finally {
@@ -314,14 +390,24 @@ export default function AdminProductsPage() {
       titleEn="Products"
       subtitle={`共 ${total} 項產品 · 單價請直接輸入港幣（HK$），系統會自動轉為整數港仙儲存`}
       actions={
-        <button
-          type="button"
-          onClick={openCreateModal}
-          className="inline-flex items-center gap-1.5 rounded-md bg-orange-500 px-4 py-2 text-xs font-semibold text-neutral-950 hover:bg-orange-400"
-        >
-          <Plus className="h-4 w-4" />
-          <span>新增產品 / Add Product</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={openCategoryModal}
+            className="inline-flex items-center gap-1.5 rounded-md border border-neutral-700 bg-neutral-900 px-3.5 py-2 text-xs font-medium text-neutral-200 hover:border-orange-500/50 hover:text-orange-300"
+          >
+            <Tags className="h-3.5 w-3.5 text-orange-400" />
+            <span>管理產品分類 / Categories ({categories.length})</span>
+          </button>
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="inline-flex items-center gap-1.5 rounded-md bg-orange-500 px-4 py-2 text-xs font-semibold text-neutral-950 hover:bg-orange-400"
+          >
+            <Plus className="h-4 w-4" />
+            <span>新增產品 / Add Product</span>
+          </button>
+        </div>
       }
     >
       {error && (
@@ -494,17 +580,40 @@ export default function AdminProductsPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-neutral-300">
-                    分類 / Category *
-                  </label>
-                  <input
-                    type="text"
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="block text-xs font-medium text-neutral-300">
+                      分類 / Category *
+                    </label>
+                    <button
+                      type="button"
+                      onClick={openCategoryModal}
+                      className="inline-flex items-center gap-1 text-[11px] font-medium text-orange-400 hover:text-orange-300"
+                    >
+                      <FolderPlus className="h-3 w-3" />
+                      <span>新增分類</span>
+                    </button>
+                  </div>
+                  <select
                     required
                     value={form.category}
                     onChange={(e) => setForm({ ...form, category: e.target.value })}
-                    placeholder="Workstations / Office Partitions"
                     className="mt-1 w-full rounded-md border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-white focus:border-orange-500 focus:outline-none"
-                  />
+                  >
+                    {categories.length === 0 && (
+                      <option value={form.category || "Workstations"}>
+                        {form.category || "Workstations"}
+                      </option>
+                    )}
+                    {categories.map((cat) => (
+                      <option key={cat.id} value={cat.name}>
+                        {cat.name}
+                      </option>
+                    ))}
+                    {form.category &&
+                      !categories.some((cat) => cat.name === form.category) && (
+                        <option value={form.category}>{form.category} (自訂)</option>
+                      )}
+                  </select>
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-neutral-300">
@@ -776,6 +885,99 @@ export default function AdminProductsPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Category Manager Modal */}
+      {categoryModalOpen && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs">
+          <div className="max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-xl border border-neutral-800 bg-neutral-900 p-6 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-neutral-800 pb-4">
+              <div>
+                <h2 className="text-base font-semibold text-white">
+                  管理產品分類 / Manage Categories
+                </h2>
+                <p className="mt-0.5 text-xs text-neutral-400">
+                  新增或移除產品種類，儲存於 SQL `product_categories` 資料表。
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCategoryModalOpen(false)}
+                className="rounded p-1 text-neutral-400 hover:bg-neutral-800 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {categoryError && (
+              <div className="mt-4 rounded-md border border-red-500/40 bg-red-950/60 px-3.5 py-2.5 text-xs text-red-200">
+                {categoryError}
+              </div>
+            )}
+
+            <form onSubmit={handleCreateCategory} className="mt-4 flex gap-2">
+              <input
+                type="text"
+                value={newCategoryName}
+                onChange={(e) => setNewCategoryName(e.target.value)}
+                placeholder="輸入新產品分類名稱（例如：Reception Desks）"
+                className="flex-1 rounded-md border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-white placeholder:text-neutral-500 focus:border-orange-500 focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={savingCategory}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-orange-500 px-4 py-2 text-xs font-semibold text-neutral-950 hover:bg-orange-400 disabled:opacity-60"
+              >
+                {savingCategory ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Plus className="h-3.5 w-3.5" />
+                )}
+                <span>新增分類</span>
+              </button>
+            </form>
+
+            <div className="mt-5 divide-y divide-neutral-800 rounded-lg border border-neutral-800 bg-neutral-950">
+              {categories.length === 0 ? (
+                <div className="p-4 text-center text-xs text-neutral-500">
+                  暫無產品分類，請上方新增。
+                </div>
+              ) : (
+                categories.map((cat) => (
+                  <div
+                    key={cat.id}
+                    className="flex items-center justify-between gap-3 px-4 py-2.5"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-white">{cat.name}</p>
+                      <p className="text-[11px] text-neutral-500">
+                        {cat.productCount} 項產品使用中
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={cat.productCount > 0 || deletingCategoryId === cat.id}
+                      onClick={() => void handleDeleteCategory(cat)}
+                      title={
+                        cat.productCount > 0
+                          ? "仍有產品使用此分類，無法刪除"
+                          : "刪除此未使用的分類"
+                      }
+                      className="inline-flex items-center gap-1 rounded border border-neutral-800 bg-neutral-900 px-2.5 py-1 text-xs text-neutral-300 hover:border-red-500/50 hover:text-red-300 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      {deletingCategoryId === cat.id ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        <Trash2 className="h-3 w-3" />
+                      )}
+                      <span>刪除</span>
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
           </div>
         </div>
       )}

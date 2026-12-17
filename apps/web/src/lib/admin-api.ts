@@ -441,6 +441,33 @@ export async function adminSetProductCoverImage(
   });
 }
 
+export interface ProductCategoryDto {
+  id: string;
+  name: string;
+  sortOrder: number;
+  productCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export async function adminListProductCategories(): Promise<ProductCategoryDto[]> {
+  return adminRequest<ProductCategoryDto[]>("/admin/products/categories");
+}
+
+export async function adminCreateProductCategory(name: string): Promise<ProductCategoryDto> {
+  return adminRequest<ProductCategoryDto>("/admin/products/categories", {
+    method: "POST",
+    body: { name },
+  });
+}
+
+export async function adminDeleteProductCategory(id: string): Promise<{ deleted: true; id: string }> {
+  return adminRequest<{ deleted: true; id: string }>(
+    `/admin/products/categories/${encodeURIComponent(id)}`,
+    { method: "DELETE" },
+  );
+}
+
 // Cases
 export async function adminListCases(params: {
   isPublished?: boolean;
@@ -670,4 +697,42 @@ export async function adminCreateRfqParseJob(
 
 export async function adminGetAiJob(id: string): Promise<AiJobDetailDto> {
   return adminRequest<AiJobDetailDto>(`/ai-jobs/${encodeURIComponent(id)}`);
+}
+
+// Automated Workflows
+export interface WorkflowStatusDto {
+  enabled: boolean;
+  cron: string;
+  timezone: string;
+  emailProvider: "resend" | "smtp" | "console";
+  recipientsConfigured: boolean;
+  recipientsCount: number;
+  currentUnreadCount: number;
+  nextRunAt: string | null;
+}
+
+export interface WorkflowDigestRunResultDto {
+  status: "SKIPPED_EMPTY" | "DRY_RUN" | "NO_RECIPIENTS" | "SENT" | "LOGGED_PREVIEW";
+  unreadCount: number;
+  sent: boolean;
+  provider: "resend" | "smtp" | "console";
+  recipients: string[];
+  subject?: string;
+  messageId?: string;
+  message: string;
+  previewText?: string;
+}
+
+export async function adminGetWorkflowStatus(): Promise<WorkflowStatusDto> {
+  return adminRequest<WorkflowStatusDto>("/workflows/status");
+}
+
+export async function adminRunInquiryDigest(payload?: {
+  dryRun?: boolean;
+  to?: string;
+}): Promise<WorkflowDigestRunResultDto> {
+  return adminRequest<WorkflowDigestRunResultDto>("/workflows/inquiries-digest/run", {
+    method: "POST",
+    body: JSON.stringify(payload ?? {}),
+  });
 }

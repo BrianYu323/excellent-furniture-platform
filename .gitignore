@@ -5,9 +5,13 @@ node_modules/
 # Build & Cache Outputs
 dist/
 .next/
+.astro/
+.cloudflare/
+.wrangler/
 .turbo/
 out/
 coverage/
+*.tsbuildinfo
 
 # Environment Files
 .env

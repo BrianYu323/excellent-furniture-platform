@@ -6,6 +6,7 @@ import {
   Compass,
   HelpCircle,
   Phone,
+  Printer,
   Ruler,
   ShieldCheck,
   Truck,
@@ -14,6 +15,7 @@ import { DEFAULT_COMPANY_PROFILE } from "@repo/shared";
 import type { CaseDto, PaginatedResponse, ProductDto } from "@/lib/api";
 import { t, type SiteLocale } from "@/lib/i18n";
 import {
+  COMPANY_FAX,
   HOME_FAQS,
   buildFaqJsonLd,
   buildOrganizationJsonLd,
@@ -134,27 +136,49 @@ export function HomeView({
       <JsonLd data={buildWebSiteJsonLd()} />
       <JsonLd data={buildFaqJsonLd()} />
 
-      {/* Hero */}
-      <section className="relative overflow-hidden border-b border-neutral-800 bg-black text-white">
+      {/* Section 1: Company Introduction Hero (Upgraded Architectural Dark Background) */}
+      <section className="relative overflow-hidden border-b border-neutral-800/90 bg-[#070709] text-white">
+        {/* Multi-layered architectural ambient spotlights & geometric grid */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-30"
+          className="pointer-events-none absolute inset-0"
           style={{
             backgroundImage:
-              "linear-gradient(to right, rgba(249,115,22,0.12) 1px, transparent 1px), linear-gradient(to bottom, rgba(249,115,22,0.12) 1px, transparent 1px)",
+              "radial-gradient(ellipse 70% 55% at 85% 15%, rgba(249,115,22,0.22), transparent 65%), radial-gradient(ellipse 55% 45% at 10% 90%, rgba(234,88,12,0.14), transparent 60%)",
+          }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-25"
+          style={{
+            backgroundImage:
+              "linear-gradient(to right, rgba(255,255,255,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.06) 1px, transparent 1px)",
             backgroundSize: "48px 48px",
           }}
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 right-0 h-96 w-96 rounded-full bg-orange-500/10 blur-3xl"
+          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-orange-500/0 via-orange-500/50 to-orange-500/0"
         />
-        <div className="relative mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-12 lg:items-center lg:px-8 lg:py-24">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-28 right-12 h-80 w-80 rounded-full bg-orange-500/15 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-orange-500/0 via-orange-500/40 to-orange-500/0"
+        />
+
+        <div className="relative mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 sm:py-18 lg:grid-cols-12 lg:items-center lg:px-8 lg:py-20">
           <div className="lg:col-span-7">
-            <div className="inline-flex items-center gap-2 rounded-full border border-orange-500/30 bg-orange-500/10 px-3.5 py-1 text-xs font-medium text-orange-300">
+            <div className="inline-flex items-center gap-2 rounded-full border border-orange-500/40 bg-orange-500/10 px-3.5 py-1 text-xs font-medium text-orange-300 backdrop-blur-xs">
               <Compass className="h-3.5 w-3.5 text-orange-400" />
               <span>
-                {t(locale, "香港商業辦公家俬工程 · Est. Hong Kong", "Commercial Office Furniture · Est. Hong Kong")}
+                {t(
+                  locale,
+                  "公司簡介 · 香港商業辦公家俬工程",
+                  "About Us · Commercial Office Furniture Hong Kong",
+                )}
               </span>
             </div>
 
@@ -175,111 +199,191 @@ export function HomeView({
             <p className="mt-4 max-w-2xl text-sm leading-relaxed text-neutral-300 sm:text-base">
               {t(
                 locale,
-                "立足香港超過三十年，卓越辦公家俬有限公司為寫字樓、學校及機構提供耐用工作檯組、40mm/60mm 隔音屏風、人體工學座椅、鋼製文件櫃及度身訂造工程方案。",
-                `With over 30 years of B2B craftsmanship in Hong Kong, ${DEFAULT_COMPANY_PROFILE.nameLegalEn} supplies durable workstations, acoustic partitions, ergonomic seating, steel filing systems, and complete office fit-out solutions tailored to your floor plan and budget.`,
+                "立足香港超過三十年，卓越辦公家俬有限公司專為商業寫字樓、大專院校及企業機構提供耐用模組化工作檯組、40mm/60mm 隔音屏風、人體工學座椅、鋼製文件櫃及度身訂造工程方案，由上門度尺到現場安裝一站式跟進。",
+                `With over 30 years of B2B craftsmanship in Hong Kong, ${DEFAULT_COMPANY_PROFILE.nameLegalEn} supplies durable workstations, 40mm/60mm acoustic partitions, ergonomic seating, steel filing systems, and complete office fit-out solutions tailored to your floor plan and budget.`,
               )}
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center gap-3.5">
+            <div className="mt-7 flex flex-wrap items-center gap-3">
               <a
-                href="/contact"
-                className="inline-flex items-center gap-2 rounded-md bg-orange-500 px-5 py-3 text-sm font-semibold text-neutral-950 shadow-sm transition-colors hover:bg-orange-400"
+                href="/products"
+                className="inline-flex items-center gap-2 rounded-md bg-orange-500 px-5 py-3 text-sm font-semibold text-neutral-950 shadow-sm shadow-orange-500/20 transition-colors hover:bg-orange-400"
               >
-                <span>{t(locale, "索取報價", "Request a Quote")}</span>
+                <span>{t(locale, "瀏覽產品目錄", "Browse Catalog")}</span>
                 <ArrowRight className="h-4 w-4" />
               </a>
               <a
-                href="/products"
-                className="inline-flex items-center gap-2 rounded-md border border-neutral-700 bg-neutral-900 px-5 py-3 text-sm font-medium text-neutral-100 transition-colors hover:border-orange-500/50 hover:bg-neutral-800"
+                href="/cases"
+                className="inline-flex items-center gap-2 rounded-md border border-neutral-700 bg-neutral-900/90 px-5 py-3 text-sm font-medium text-neutral-100 transition-colors hover:border-orange-500/50 hover:bg-neutral-800"
               >
-                <span>{t(locale, "瀏覽產品目錄", "Browse Catalog")}</span>
+                <span>{t(locale, "查看項目實績", "View Projects")}</span>
+              </a>
+              <a
+                href="/contact"
+                className="inline-flex items-center gap-2 rounded-md border border-orange-500/30 bg-orange-500/10 px-4 py-3 text-sm font-medium text-orange-300 transition-colors hover:border-orange-400/60 hover:bg-orange-500/20"
+              >
+                <span>{t(locale, "索取報價", "Request Quote")}</span>
               </a>
             </div>
           </div>
 
+          {/* Stylish Glassmorphic Company Profile Highlights Card */}
           <div className="lg:col-span-5">
-            <div className="rounded-xl border border-neutral-800 bg-neutral-900/90 p-6 backdrop-blur-sm sm:p-7">
-              <div className="flex items-center justify-between border-b border-neutral-800 pb-4">
-                <div>
-                  <p className="text-xs font-medium tracking-wider text-orange-400 uppercase">
-                    {t(locale, "觀塘陳列室及辦事處", "Kwun Tong Showroom & Office")}
-                  </p>
-                  <p className="mt-1 text-base font-semibold text-white">
-                    {t(locale, "商業客戶專線", "B2B Trade Desk")}
-                  </p>
+            <div className="relative overflow-hidden rounded-2xl border border-orange-500/25 bg-neutral-900/75 p-6 shadow-2xl shadow-black/60 backdrop-blur-md sm:p-7">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-16 -right-16 h-40 w-40 rounded-full bg-orange-500/15 blur-2xl"
+              />
+              <div className="relative flex items-center justify-between gap-4 border-b border-neutral-800 pb-4">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-orange-500/40 bg-white p-0.5 shadow-sm">
+                    <img
+                      src="/images/logo.jpg"
+                      alt="Excellent Office Furniture Limited Logo"
+                      className="h-full w-full object-contain"
+                    />
+                  </div>
+                  <div>
+                    <p className="text-[11px] font-semibold tracking-widest text-orange-400 uppercase">
+                      EST. HONG KONG · 30+ YEARS
+                    </p>
+                    <p className="mt-0.5 text-base font-semibold text-white">
+                      {t(locale, "卓越辦公家俬簡介", "Company Highlights")}
+                    </p>
+                  </div>
                 </div>
-                <Building2 className="h-7 w-7 text-orange-400" />
               </div>
 
-              <dl className="mt-5 space-y-4 text-sm">
-                <div className="flex items-start gap-3">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-orange-400" />
-                  <div>
-                    <dt className="font-medium text-neutral-100">
-                      {t(locale, "主要產品系列", "Core Product Range")}
-                    </dt>
-                    <dd className="text-xs text-neutral-400">
-                      {t(
-                        locale,
-                        "辦公屏風、模組工作檯、大班檯、人體工學椅及鋼製文件櫃",
-                        "Partitions, Benching Workstations, Executive Desks, Chairs & Filing Cabinets",
-                      )}
-                    </dd>
-                  </div>
+              <div className="relative mt-5 grid grid-cols-2 gap-3">
+                <div className="rounded-xl border border-neutral-800 bg-black/55 p-3.5">
+                  <p className="text-lg font-semibold text-orange-400">
+                    {t(locale, "30+ 年", "30+ Yrs")}
+                  </p>
+                  <p className="mt-1 text-xs leading-snug text-neutral-300">
+                    {t(locale, "香港商業工程與寫字樓配套經驗", "Hong Kong commercial office expertise")}
+                  </p>
                 </div>
-                <div className="flex items-start gap-3">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-orange-400" />
-                  <div>
-                    <dt className="font-medium text-neutral-100">
-                      {t(locale, "交貨及安裝安排", "Delivery & Installation")}
-                    </dt>
-                    <dd className="text-xs text-neutral-400">
-                      {t(
-                        locale,
-                        "按產品款式、數量及訂造要求安排送貨及安裝，以正式報價單為準",
-                        "Scheduled per order specs & custom sizing — confirmed on official quotation",
-                      )}
-                    </dd>
-                  </div>
+                <div className="rounded-xl border border-neutral-800 bg-black/55 p-3.5">
+                  <p className="text-lg font-semibold text-orange-400">40mm / 60mm</p>
+                  <p className="mt-1 text-xs leading-snug text-neutral-300">
+                    {t(locale, "訂造鋁框吸音及玻璃辦公屏風", "Modular acoustic & glass partition systems")}
+                  </p>
                 </div>
-                <div className="flex items-start gap-3">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-orange-400" />
-                  <div>
-                    <dt className="font-medium text-neutral-100">
-                      {t(locale, "陳列室地址", "Showroom Address")}
-                    </dt>
-                    <dd className="text-xs text-neutral-400">
-                      {t(
-                        locale,
-                        "九龍觀塘偉業街221號美德工業大廈2樓F座229室",
-                        DEFAULT_COMPANY_PROFILE.addressEn,
-                      )}
-                    </dd>
-                  </div>
+                <div className="rounded-xl border border-neutral-800 bg-black/55 p-3.5">
+                  <p className="text-lg font-semibold text-orange-400">
+                    {t(locale, "港九新界", "HK-Wide")}
+                  </p>
+                  <p className="mt-1 text-xs leading-snug text-neutral-300">
+                    {t(locale, "免費上門度尺、平面配置及安裝", "On-site measurement, CAD layout & fitting")}
+                  </p>
                 </div>
-              </dl>
+                <div className="rounded-xl border border-neutral-800 bg-black/55 p-3.5">
+                  <p className="text-lg font-semibold text-orange-400">HKD SQ</p>
+                  <p className="mt-1 text-xs leading-snug text-neutral-300">
+                    {t(locale, "明碼實價正式報價單及售後跟進", "Itemized official HKD quotations")}
+                  </p>
+                </div>
+              </div>
 
-              <div className="mt-6 flex items-center justify-between rounded-lg border border-neutral-800 bg-black/70 px-4 py-3">
-                <div className="flex items-center gap-2.5">
-                  <Phone className="h-4 w-4 text-orange-400" />
-                  <span className="text-xs text-neutral-300">
-                    {t(locale, "直接查詢熱線", "Direct Inquiry Line")}
-                  </span>
-                </div>
+              <p className="relative mt-4 flex items-center justify-between border-t border-neutral-800/80 pt-3.5 text-xs text-neutral-400">
+                <span>
+                  {t(locale, "觀塘偉業街陳列室歡迎預約參觀", "Kwun Tong Showroom · By Appointment")}
+                </span>
                 <a
-                  href={`tel:${DEFAULT_COMPANY_PROFILE.phone.replace(/\s+/g, "")}`}
-                  className="text-sm font-semibold text-orange-400 hover:underline"
+                  href="#contact-showroom"
+                  className="font-medium text-orange-400 hover:text-orange-300"
                 >
-                  {DEFAULT_COMPANY_PROFILE.phone}
+                  {t(locale, "聯絡資料 ↓", "Contact ↓")}
                 </a>
-              </div>
+              </p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Core Categories */}
-      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-18">
+      {/* Section 2: Featured Case Studies (Moved Up) */}
+      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-16">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <p className="text-xs font-semibold tracking-wider text-orange-400 uppercase">
+              {t(locale, "項目實績", "Featured Projects")}
+            </p>
+            <h2 className="mt-1.5 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+              {t(locale, "香港寫字樓完工工程案例", "Completed Hong Kong Office Installations")}
+            </h2>
+          </div>
+          <a
+            href="/cases"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-orange-400 hover:text-orange-300"
+          >
+            <span>{t(locale, "查看所有項目", "All Case Studies")}</span>
+            <ArrowRight className="h-4 w-4" />
+          </a>
+        </div>
+
+        {featuredCases.items.length > 0 ? (
+          <div className="mt-8 grid gap-6 md:grid-cols-3">
+            {featuredCases.items.map((caseItem) => (
+              <CaseCard key={caseItem.id} caseItem={caseItem} locale={locale} />
+            ))}
+          </div>
+        ) : (
+          <div className="mt-8 rounded-lg border border-dashed border-neutral-800 bg-neutral-900 p-8 text-center">
+            <Building2 className="mx-auto h-9 w-9 text-orange-400" />
+            <h3 className="mt-3 text-base font-semibold text-white">
+              {t(locale, "過往寫字樓工程案例準備中", "Project Portfolio Updating")}
+            </h3>
+            <p className="mx-auto mt-1.5 max-w-xl text-sm text-neutral-400">
+              {t(
+                locale,
+                "我們正在整理最新香港寫字樓實景照片及參考資料，歡迎聯絡我們索取報價或預約參觀。",
+                "Our published project showcase is currently being updated. Contact our team to request reference photos, material samples, or a site visit in Hong Kong.",
+              )}
+            </p>
+            <a
+              href="/contact"
+              className="mt-5 inline-flex items-center gap-1.5 rounded-md bg-orange-500 px-4 py-2 text-sm font-semibold text-neutral-950 hover:bg-orange-400"
+            >
+              <span>{t(locale, "聯絡我們預約查詢", "Request Portfolio & Quote")}</span>
+              <ArrowRight className="h-4 w-4" />
+            </a>
+          </div>
+        )}
+      </section>
+
+      {/* Section 3: Featured Products (Moved Up) */}
+      {featuredProducts.items.length > 0 && (
+        <section className="border-y border-neutral-800 bg-neutral-900/40 py-14 lg:py-16">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+              <div>
+                <p className="text-xs font-semibold tracking-wider text-orange-400 uppercase">
+                  {t(locale, "精選產品", "Featured Specifications")}
+                </p>
+                <h2 className="mt-1.5 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+                  {t(locale, "熱門商業辦公家俬系列", "Ready-to-Quote Commercial Range")}
+                </h2>
+              </div>
+              <a
+                href="/products"
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-orange-400 hover:text-orange-300"
+              >
+                <span>{t(locale, "瀏覽全部目錄", "Full Catalog")}</span>
+                <ArrowRight className="h-4 w-4" />
+              </a>
+            </div>
+
+            <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              {featuredProducts.items.map((product) => (
+                <ProductCard key={product.id} product={product} locale={locale} />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Section 4: Core Categories */}
+      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-16">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <p className="text-xs font-semibold tracking-wider text-orange-400 uppercase">
@@ -353,89 +457,8 @@ export function HomeView({
         )}
       </section>
 
-      {/* Featured Products */}
-      {featuredProducts.items.length > 0 && (
-        <section className="border-y border-neutral-800 bg-neutral-900/40 py-14 lg:py-18">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-              <div>
-                <p className="text-xs font-semibold tracking-wider text-orange-400 uppercase">
-                  {t(locale, "精選產品", "Featured Specifications")}
-                </p>
-                <h2 className="mt-1.5 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
-                  {t(locale, "熱門商業辦公家俬系列", "Ready-to-Quote Commercial Range")}
-                </h2>
-              </div>
-              <a
-                href="/products"
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-orange-400 hover:text-orange-300"
-              >
-                <span>{t(locale, "瀏覽全部目錄", "Full Catalog")}</span>
-                <ArrowRight className="h-4 w-4" />
-              </a>
-            </div>
-
-            <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-              {featuredProducts.items.map((product) => (
-                <ProductCard key={product.id} product={product} locale={locale} />
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* Featured Case Studies */}
-      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-18">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div>
-            <p className="text-xs font-semibold tracking-wider text-orange-400 uppercase">
-              {t(locale, "項目實績", "Featured Projects")}
-            </p>
-            <h2 className="mt-1.5 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
-              {t(locale, "香港寫字樓完工工程案例", "Completed Hong Kong Office Installations")}
-            </h2>
-          </div>
-          <a
-            href="/cases"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-orange-400 hover:text-orange-300"
-          >
-            <span>{t(locale, "查看所有項目", "All Case Studies")}</span>
-            <ArrowRight className="h-4 w-4" />
-          </a>
-        </div>
-
-        {featuredCases.items.length > 0 ? (
-          <div className="mt-8 grid gap-6 md:grid-cols-3">
-            {featuredCases.items.map((caseItem) => (
-              <CaseCard key={caseItem.id} caseItem={caseItem} locale={locale} />
-            ))}
-          </div>
-        ) : (
-          <div className="mt-8 rounded-lg border border-dashed border-neutral-800 bg-neutral-900 p-8 text-center">
-            <Building2 className="mx-auto h-9 w-9 text-orange-400" />
-            <h3 className="mt-3 text-base font-semibold text-white">
-              {t(locale, "過往寫字樓工程案例準備中", "Project Portfolio Updating")}
-            </h3>
-            <p className="mx-auto mt-1.5 max-w-xl text-sm text-neutral-400">
-              {t(
-                locale,
-                "我們正在整理最新香港寫字樓實景照片及參考資料，歡迎聯絡我們索取報價或預約參觀。",
-                "Our published project showcase is currently being updated. Contact our team to request reference photos, material samples, or a site visit in Hong Kong.",
-              )}
-            </p>
-            <a
-              href="/contact"
-              className="mt-5 inline-flex items-center gap-1.5 rounded-md bg-orange-500 px-4 py-2 text-sm font-semibold text-neutral-950 hover:bg-orange-400"
-            >
-              <span>{t(locale, "聯絡我們預約查詢", "Request Portfolio & Quote")}</span>
-              <ArrowRight className="h-4 w-4" />
-            </a>
-          </div>
-        )}
-      </section>
-
-      {/* Value Propositions */}
-      <section className="border-t border-neutral-800 bg-black/60 py-14 lg:py-18">
+      {/* Section 5: Value Propositions */}
+      <section className="border-t border-neutral-800 bg-black/60 py-14 lg:py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl">
             <p className="text-xs font-semibold tracking-wider text-orange-400 uppercase">
@@ -470,7 +493,7 @@ export function HomeView({
         </div>
       </section>
 
-      {/* Frequently Asked Questions (SEO & GEO) */}
+      {/* Section 6: Frequently Asked Questions (SEO & GEO) */}
       <section className="mx-auto max-w-7xl px-4 pt-14 sm:px-6 lg:px-8">
         <div className="max-w-2xl">
           <p className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider text-orange-400 uppercase">
@@ -499,12 +522,12 @@ export function HomeView({
         </div>
       </section>
 
-      {/* Bottom Quotation CTA */}
-      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
-        <div className="flex flex-col items-start justify-between gap-6 rounded-xl border border-orange-500/30 bg-gradient-to-r from-neutral-900 via-neutral-900 to-orange-950/40 px-6 py-10 text-white sm:px-10 lg:flex-row lg:items-center">
-          <div className="max-w-2xl">
+      {/* Section 7: Bottom Contact, Showroom & Quotation CTA */}
+      <section id="contact-showroom" className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+        <div className="grid gap-6 rounded-2xl border border-orange-500/30 bg-gradient-to-br from-neutral-900 via-neutral-900 to-orange-950/35 p-6 text-white sm:p-8 lg:grid-cols-12 lg:items-center lg:gap-8 lg:p-10">
+          <div className="lg:col-span-7">
             <p className="text-xs font-semibold tracking-wider text-orange-400 uppercase">
-              {t(locale, "免費報價及空間建議", "Free Quotation & Consultation")}
+              {t(locale, "聯絡我們及索取報價", "Contact & Free Quotation")}
             </p>
             <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
               {t(
@@ -513,30 +536,116 @@ export function HomeView({
                 "Planning a New Office or Furniture Refresh in Hong Kong?",
               )}
             </h2>
-            <p className="mt-2 text-sm text-neutral-300">
+            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-neutral-300">
               {t(
                 locale,
-                `歡迎遞交查詢或致電 ${DEFAULT_COMPANY_PROFILE.phone} 與我們聯絡。我們提供上門度尺、物料色板及正式港幣報價單。`,
-                `Submit an inquiry online or call ${DEFAULT_COMPANY_PROFILE.phone}. We provide on-site measurement, material swatches, and official HKD quotations.`,
+                `歡迎遞交網上查詢，或致電 ${DEFAULT_COMPANY_PROFILE.phone} ／傳真 ${COMPANY_FAX} 與我們聯絡。我們提供上門度尺、物料色板及正式港幣報價單。`,
+                `Submit an inquiry online, call ${DEFAULT_COMPANY_PROFILE.phone}, or fax ${COMPANY_FAX}. We provide on-site measurement, material swatches, and official HKD quotations.`,
               )}
             </p>
+
+            <div className="mt-6 flex flex-wrap gap-3">
+              <a
+                href="/contact"
+                className="inline-flex items-center gap-2 rounded-md bg-orange-500 px-5 py-3 text-sm font-semibold text-neutral-950 transition-colors hover:bg-orange-400"
+              >
+                <span>{t(locale, "立即索取報價", "Request a Quote")}</span>
+                <ArrowRight className="h-4 w-4" />
+              </a>
+              <a
+                href={`tel:${DEFAULT_COMPANY_PROFILE.phone.replace(/\s+/g, "")}`}
+                className="inline-flex items-center gap-2 rounded-md border border-neutral-700 bg-black/70 px-5 py-3 text-sm font-medium text-white transition-colors hover:border-orange-500/50 hover:bg-neutral-900"
+              >
+                <Phone className="h-4 w-4 text-orange-400" />
+                <span>{DEFAULT_COMPANY_PROFILE.phone}</span>
+              </a>
+            </div>
           </div>
 
-          <div className="flex flex-wrap gap-3">
-            <a
-              href="/contact"
-              className="inline-flex items-center gap-2 rounded-md bg-orange-500 px-5 py-3 text-sm font-semibold text-neutral-950 transition-colors hover:bg-orange-400"
-            >
-              <span>{t(locale, "立即索取報價", "Request a Quote")}</span>
-              <ArrowRight className="h-4 w-4" />
-            </a>
-            <a
-              href={`tel:${DEFAULT_COMPANY_PROFILE.phone.replace(/\s+/g, "")}`}
-              className="inline-flex items-center gap-2 rounded-md border border-neutral-700 bg-black/70 px-5 py-3 text-sm font-medium text-white transition-colors hover:border-orange-500/50 hover:bg-neutral-900"
-            >
-              <Phone className="h-4 w-4 text-orange-400" />
-              <span>{DEFAULT_COMPANY_PROFILE.phone}</span>
-            </a>
+          <div className="lg:col-span-5">
+            <div className="rounded-xl border border-neutral-800 bg-black/75 p-5 backdrop-blur-sm sm:p-6">
+              <div className="flex items-center justify-between border-b border-neutral-800 pb-4">
+                <div>
+                  <p className="text-xs font-medium tracking-wider text-orange-400 uppercase">
+                    {t(locale, "觀塘陳列室及辦事處", "Kwun Tong Showroom & Office")}
+                  </p>
+                  <p className="mt-1 text-base font-semibold text-white">
+                    {t(locale, "商業客戶專線", "B2B Trade Desk")}
+                  </p>
+                </div>
+                <Building2 className="h-7 w-7 text-orange-400" />
+              </div>
+
+              <dl className="mt-4 space-y-3.5 text-sm">
+                <div className="flex items-start gap-3">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-orange-400" />
+                  <div>
+                    <dt className="font-medium text-neutral-100">
+                      {t(locale, "主要產品系列", "Core Product Range")}
+                    </dt>
+                    <dd className="text-xs text-neutral-400">
+                      {t(
+                        locale,
+                        "辦公屏風、模組工作檯、大班檯、人體工學椅及鋼製文件櫃",
+                        "Partitions, Benching Workstations, Executive Desks, Chairs & Filing Cabinets",
+                      )}
+                    </dd>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-orange-400" />
+                  <div>
+                    <dt className="font-medium text-neutral-100">
+                      {t(locale, "交貨及安裝安排", "Delivery & Installation")}
+                    </dt>
+                    <dd className="text-xs text-neutral-400">
+                      {t(
+                        locale,
+                        "按產品款式、數量及訂造要求安排送貨及安裝，以正式報價單為準",
+                        "Scheduled per order specs & custom sizing — confirmed on official quotation",
+                      )}
+                    </dd>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-orange-400" />
+                  <div>
+                    <dt className="font-medium text-neutral-100">
+                      {t(locale, "陳列室地址", "Showroom Address")}
+                    </dt>
+                    <dd className="text-xs text-neutral-400">
+                      {t(
+                        locale,
+                        "九龍觀塘偉業街221號美德工業大廈2樓F座229室",
+                        DEFAULT_COMPANY_PROFILE.addressEn,
+                      )}
+                    </dd>
+                  </div>
+                </div>
+              </dl>
+
+              <div className="mt-5 grid grid-cols-2 gap-2.5">
+                <a
+                  href={`tel:${DEFAULT_COMPANY_PROFILE.phone.replace(/\s+/g, "")}`}
+                  className="flex items-center justify-between rounded-lg border border-neutral-800 bg-neutral-900/90 px-3.5 py-2.5 transition-colors hover:border-orange-500/50"
+                >
+                  <span className="inline-flex items-center gap-1.5 text-xs text-neutral-300">
+                    <Phone className="h-3.5 w-3.5 text-orange-400" />
+                    <span>Tel</span>
+                  </span>
+                  <span className="text-xs font-semibold text-orange-400">
+                    {DEFAULT_COMPANY_PROFILE.phone}
+                  </span>
+                </a>
+                <div className="flex items-center justify-between rounded-lg border border-neutral-800 bg-neutral-900/90 px-3.5 py-2.5">
+                  <span className="inline-flex items-center gap-1.5 text-xs text-neutral-300">
+                    <Printer className="h-3.5 w-3.5 text-orange-400" />
+                    <span>Fax</span>
+                  </span>
+                  <span className="text-xs font-semibold text-neutral-200">{COMPANY_FAX}</span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </section>

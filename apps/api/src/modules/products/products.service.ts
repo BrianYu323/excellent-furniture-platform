@@ -17,6 +17,7 @@ import type {
 } from "./products.schemas";
 
 const MAX_IMAGE_SIZE_BYTES = 10 * 1024 * 1024;
+const MAX_FEATURED_PRODUCTS = 10;
 const ALLOWED_IMAGE_MIME_TO_EXT: Record<string, string> = {
   "image/jpeg": "jpg",
   "image/png": "png",
@@ -133,7 +134,7 @@ export class ProductsService {
     const [rows, total] = await Promise.all([
       this.prisma.product.findMany({
         where,
-        orderBy: { createdAt: "desc" },
+        orderBy: [{ isFeatured: "desc" }, { sortOrder: "asc" }, { createdAt: "desc" }],
         skip: (query.page - 1) * query.pageSize,
         take: query.pageSize,
       }),
@@ -185,7 +186,7 @@ export class ProductsService {
     const [rows, total] = await Promise.all([
       this.prisma.product.findMany({
         where,
-        orderBy: { createdAt: "desc" },
+        orderBy: [{ isFeatured: "desc" }, { sortOrder: "asc" }, { createdAt: "desc" }],
         skip: (query.page - 1) * query.pageSize,
         take: query.pageSize,
       }),
@@ -211,6 +212,17 @@ export class ProductsService {
       input.dimensionsText ??
       this.formatDimensionsFromMm(lengthMm, widthMm, heightMm);
 
+    if (input.isFeatured) {
+      const featuredCount = await this.prisma.product.count({
+        where: { isFeatured: true },
+      });
+      if (featuredCount >= MAX_FEATURED_PRODUCTS) {
+        throw new BadRequestException(
+          `首頁精選產品最多只可選擇 ${MAX_FEATURED_PRODUCTS} 個，請先取消其中一個再設定。`,
+        );
+      }
+    }
+
     try {
       const product = await this.prisma.product.create({
         data: {
@@ -230,6 +242,8 @@ export class ProductsService {
           unit: input.unit,
           unitPriceCents: input.unitPriceCents,
           status: input.status,
+          isFeatured: input.isFeatured,
+          sortOrder: input.sortOrder,
         },
       });
       await this.ensureCategoryExists(product.category);
@@ -249,6 +263,20 @@ export class ProductsService {
     const existing = await this.prisma.product.findUnique({ where: { id } });
     if (!existing) {
       throw new NotFoundException(`Product "${id}" not found`);
+    }
+
+    if (input.isFeatured === true && !existing.isFeatured) {
+      const featuredCount = await this.prisma.product.count({
+        where: {
+          isFeatured: true,
+          id: { not: id },
+        },
+      });
+      if (featuredCount >= MAX_FEATURED_PRODUCTS) {
+        throw new BadRequestException(
+          `首頁精選產品最多只可選擇 ${MAX_FEATURED_PRODUCTS} 個，請先取消其中一個再設定。`,
+        );
+      }
     }
 
     const nextHeightMm =
@@ -289,6 +317,8 @@ export class ProductsService {
           ...(input.unit !== undefined ? { unit: input.unit } : {}),
           ...(input.unitPriceCents !== undefined ? { unitPriceCents: input.unitPriceCents } : {}),
           ...(input.status !== undefined ? { status: input.status } : {}),
+          ...(input.isFeatured !== undefined ? { isFeatured: input.isFeatured } : {}),
+          ...(input.sortOrder !== undefined ? { sortOrder: input.sortOrder } : {}),
         },
       });
       await this.ensureCategoryExists(updated.category);

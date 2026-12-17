@@ -1,15 +1,27 @@
 ---
 import PublicLayout from "../layouts/PublicLayout.astro";
-import { HomeView } from "@/components/public/views/HomeView";
+import { HomeHeroSection, HomeLowerSections } from "@/components/public/views/HomeView";
+import {
+  FeaturedCasesCarousel,
+  FeaturedProductsCarousel,
+} from "@/components/public/HomeFeaturedCarousels";
 import { getCases, getProductCategories, getProducts } from "@/lib/api";
 import { getServerLocale } from "@/lib/i18n-server";
 
 const locale = getServerLocale(Astro.cookies);
-const [categories, featuredProducts, featuredCases] = await Promise.all([
+const [categories, productsRes, casesRes] = await Promise.all([
   getProductCategories(),
-  getProducts({ page: 1, pageSize: 4 }),
-  getCases({ page: 1, pageSize: 3 }),
+  getProducts({ page: 1, pageSize: 10 }),
+  getCases({ page: 1, pageSize: 6 }),
 ]);
+
+const featuredOnlyCases = casesRes.items.filter((item) => item.isFeatured).slice(0, 6);
+const showcaseCases =
+  featuredOnlyCases.length > 0 ? featuredOnlyCases : casesRes.items.slice(0, 6);
+
+const featuredOnlyProducts = productsRes.items.filter((item) => item.isFeatured).slice(0, 10);
+const showcaseProducts =
+  featuredOnlyProducts.length > 0 ? featuredOnlyProducts : productsRes.items.slice(0, 10);
 ---
 
 <PublicLayout
@@ -20,10 +32,8 @@ const [categories, featuredProducts, featuredCases] = await Promise.all([
   ogTitle="Excellent Office Furniture Limited | 卓越辦公家俬有限公司"
   ogDescription="Hong Kong B2B commercial office furniture supplier in Kwun Tong: modular workstations, partitions, ergonomic seating, and turnkey fit-out."
 >
-  <HomeView
-    locale={locale}
-    categories={categories}
-    featuredProducts={featuredProducts}
-    featuredCases={featuredCases}
-  />
+  <HomeHeroSection locale={locale} />
+  <FeaturedCasesCarousel client:visible cases={showcaseCases} locale={locale} />
+  <FeaturedProductsCarousel client:visible products={showcaseProducts} locale={locale} />
+  <HomeLowerSections locale={locale} categories={categories} />
 </PublicLayout>

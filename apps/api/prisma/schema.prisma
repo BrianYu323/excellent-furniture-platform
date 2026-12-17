@@ -119,6 +119,8 @@ model Product {
   unit           String        @default("no.")
   unitPriceCents Int           @map("unit_price_cents")
   status         ProductStatus @default(DRAFT)
+  isFeatured     Boolean       @default(false) @map("is_featured")
+  sortOrder      Int           @default(100) @map("sort_order")
   imageKeys      String[]      @default([]) @map("image_keys")
   coverImageKey  String?       @map("cover_image_key")
   createdAt      DateTime      @default(now()) @map("created_at")
@@ -128,6 +130,7 @@ model Product {
   caseStudyProducts CaseStudyProduct[]
 
   @@index([status, category])
+  @@index([status, isFeatured, sortOrder])
   @@map("products")
 }
 
@@ -156,11 +159,14 @@ model CaseStudy {
   imageKeys        String[] @default([]) @map("image_keys")
   coverImageKey    String?  @map("cover_image_key")
   isPublished      Boolean  @default(false) @map("is_published")
+  isFeatured       Boolean  @default(false) @map("is_featured")
+  sortOrder        Int      @default(100) @map("sort_order")
   createdAt        DateTime @default(now()) @map("created_at")
   updatedAt        DateTime @updatedAt @map("updated_at")
 
   products CaseStudyProduct[]
 
+  @@index([isPublished, isFeatured, sortOrder])
   @@map("case_studies")
 }
 

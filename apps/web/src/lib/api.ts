@@ -18,6 +18,8 @@ export interface ProductDto {
   unit: string;
   unitPriceCents: number;
   status: ProductStatus;
+  isFeatured: boolean;
+  sortOrder: number;
   imageKeys: string[];
   coverImageKey: string | null;
   imageUrls: string[];
@@ -50,6 +52,8 @@ export interface CaseDto {
   coverImageKey: string | null;
   imageUrls: string[];
   isPublished: boolean;
+  isFeatured: boolean;
+  sortOrder: number;
   tags: string[];
   products: CaseLinkedProductDto[];
   createdAt: string;

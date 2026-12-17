@@ -17,6 +17,7 @@ import type {
 } from "./cases.schemas";
 
 const MAX_IMAGE_SIZE_BYTES = 10 * 1024 * 1024;
+const MAX_FEATURED_CASES = 6;
 const ALLOWED_IMAGE_MIME_TO_EXT: Record<string, string> = {
   "image/jpeg": "jpg",
   "image/png": "png",
@@ -202,7 +203,7 @@ export class CasesService {
       this.prisma.caseStudy.findMany({
         where,
         include: CASE_INCLUDE,
-        orderBy: [{ createdAt: "desc" }],
+        orderBy: [{ isFeatured: "desc" }, { sortOrder: "asc" }, { createdAt: "desc" }],
         skip: (query.page - 1) * query.pageSize,
         take: query.pageSize,
       }),
@@ -245,7 +246,7 @@ export class CasesService {
       this.prisma.caseStudy.findMany({
         where,
         include: CASE_INCLUDE,
-        orderBy: { createdAt: "desc" },
+        orderBy: [{ isFeatured: "desc" }, { sortOrder: "asc" }, { createdAt: "desc" }],
         skip: (query.page - 1) * query.pageSize,
         take: query.pageSize,
       }),
@@ -272,6 +273,17 @@ export class CasesService {
 
     try {
       const created = await this.prisma.$transaction(async (tx) => {
+        if (input.isFeatured) {
+          const featuredCount = await tx.caseStudy.count({
+            where: { isFeatured: true },
+          });
+          if (featuredCount >= MAX_FEATURED_CASES) {
+            throw new BadRequestException(
+              `首頁精選項目案例最多只可選擇 ${MAX_FEATURED_CASES} 個，請先取消其中一個再設定。`,
+            );
+          }
+        }
+
         const uniqueProductIds = await this.verifyAndDedupeProductIds(
           tx,
           input.productIds,
@@ -289,6 +301,8 @@ export class CasesService {
             summaryEn: input.summaryEn ?? null,
             summaryZh: input.summaryZh ?? null,
             isPublished: input.isPublished,
+            isFeatured: input.isFeatured,
+            sortOrder: input.sortOrder,
             products:
               uniqueProductIds.length > 0
                 ? {
@@ -321,6 +335,20 @@ export class CasesService {
         const existing = await tx.caseStudy.findUnique({ where: { id } });
         if (!existing) {
           throw new NotFoundException(`Case study "${id}" not found`);
+        }
+
+        if (input.isFeatured === true && !existing.isFeatured) {
+          const featuredCount = await tx.caseStudy.count({
+            where: {
+              isFeatured: true,
+              id: { not: id },
+            },
+          });
+          if (featuredCount >= MAX_FEATURED_CASES) {
+            throw new BadRequestException(
+              `首頁精選項目案例最多只可選擇 ${MAX_FEATURED_CASES} 個，請先取消其中一個再設定。`,
+            );
+          }
         }
 
         if (input.productIds !== undefined) {
@@ -374,6 +402,8 @@ export class CasesService {
             ...(input.summaryZh !== undefined ? { summaryZh: input.summaryZh } : {}),
             ...(input.coverImageKey !== undefined ? { coverImageKey: input.coverImageKey } : {}),
             ...(input.isPublished !== undefined ? { isPublished: input.isPublished } : {}),
+            ...(input.isFeatured !== undefined ? { isFeatured: input.isFeatured } : {}),
+            ...(input.sortOrder !== undefined ? { sortOrder: input.sortOrder } : {}),
           },
           include: CASE_INCLUDE,
         });

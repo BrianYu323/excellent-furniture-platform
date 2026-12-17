@@ -26,6 +26,8 @@ interface CaseFormState {
   summaryEn: string;
   summaryZh: string;
   isPublished: boolean;
+  isFeatured: boolean;
+  sortOrder: string;
   productIds: string[];
 }
 
@@ -39,8 +41,16 @@ const EMPTY_CASE: CaseFormState = {
   summaryEn: "",
   summaryZh: "",
   isPublished: true,
+  isFeatured: false,
+  sortOrder: "100",
   productIds: [],
 };
+
+const MAX_FEATURED_CASES = 6;
+const FEATURED_CASE_ORDER_OPTIONS = Array.from(
+  { length: MAX_FEATURED_CASES },
+  (_, index) => index + 1,
+);
 
 export default function AdminCasesPage() {
   const [cases, setCases] = useState<CaseDto[]>([]);
@@ -107,6 +117,8 @@ export default function AdminCasesPage() {
       summaryEn: cs.summaryEn ?? "",
       summaryZh: cs.summaryZh ?? "",
       isPublished: cs.isPublished,
+      isFeatured: Boolean(cs.isFeatured),
+      sortOrder: String(cs.sortOrder ?? 100),
       productIds: cs.products.map((p) => p.id),
     });
     setPendingFiles([]);
@@ -125,6 +137,22 @@ export default function AdminCasesPage() {
 
   async function handleSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const trimmedOrder = form.sortOrder.trim();
+    let parsedOrder = 100;
+    if (form.isFeatured) {
+      parsedOrder = /^\d+$/.test(trimmedOrder) ? Number.parseInt(trimmedOrder, 10) : NaN;
+      if (
+        !Number.isSafeInteger(parsedOrder) ||
+        parsedOrder < 1 ||
+        parsedOrder > MAX_FEATURED_CASES
+      ) {
+        setError(
+          `顯示次序必須為 1 至 ${MAX_FEATURED_CASES} / Sort order must be between 1 and ${MAX_FEATURED_CASES}.`,
+        );
+        return;
+      }
+    }
+
     setSaving(true);
     setError(null);
     setNotice(null);
@@ -142,6 +170,8 @@ export default function AdminCasesPage() {
         summaryEn: form.summaryEn.trim() || null,
         summaryZh: form.summaryZh.trim() || null,
         isPublished: form.isPublished,
+        isFeatured: form.isFeatured,
+        sortOrder: parsedOrder,
         productIds: form.productIds,
       };
 
@@ -162,6 +192,43 @@ export default function AdminCasesPage() {
       setError(err instanceof Error ? err.message : "Failed to save case study");
     } finally {
       setSaving(false);
+    }
+  }
+
+  const featuredCount = cases.filter((item) => item.isFeatured).length;
+
+  async function handleToggleFeatured(cs: CaseDto) {
+    setError(null);
+    setNotice(null);
+
+    const nextFeatured = !cs.isFeatured;
+    if (nextFeatured && featuredCount >= MAX_FEATURED_CASES) {
+      setError(
+        `首頁精選項目案例最多只可選擇 ${MAX_FEATURED_CASES} 個，請先取消其中一個再設定。`,
+      );
+      return;
+    }
+
+    const nextSortOrder = nextFeatured
+      ? cs.sortOrder >= 1 && cs.sortOrder <= MAX_FEATURED_CASES
+        ? cs.sortOrder
+        : Math.min(MAX_FEATURED_CASES, featuredCount + 1)
+      : 100;
+
+    try {
+      const updated = await adminUpdateCase(cs.id, {
+        isFeatured: nextFeatured,
+        sortOrder: nextSortOrder,
+      });
+      setCases((prev) => prev.map((item) => (item.id === cs.id ? updated : item)));
+      setNotice(
+        updated.isFeatured
+          ? `已將「${updated.titleZh || updated.titleEn}」設為首頁精選案例（第 ${updated.sortOrder} 位）`
+          : `已取消「${updated.titleZh || updated.titleEn}」的首頁精選標記`,
+      );
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to update featured flag");
     }
   }
 
@@ -225,7 +292,7 @@ export default function AdminCasesPage() {
     <AdminShell
       titleZh="項目案例管理"
       titleEn="Case Studies"
-      subtitle="管理已完工寫字樓工程案例，關聯產品後前台會自動生成分類標籤"
+      subtitle={`管理已完工寫字樓工程案例 · 首頁精選輪播：${featuredCount} / ${MAX_FEATURED_CASES}（顯示次序 1–${MAX_FEATURED_CASES}）`}
       actions={
         <button
           type="button"
@@ -295,19 +362,40 @@ export default function AdminCasesPage() {
               className="flex flex-col justify-between rounded-xl border border-neutral-800 bg-neutral-900 p-5"
             >
               <div>
-                <div className="flex items-center justify-between gap-2">
-                  <span
-                    className={`rounded px-2 py-0.5 text-[11px] font-semibold ${
-                      cs.isPublished
-                        ? "border border-orange-500/30 bg-orange-500/15 text-orange-400"
-                        : "bg-neutral-800 text-neutral-400"
-                    }`}
-                  >
-                    {cs.isPublished ? "PUBLISHED" : "DRAFT"}
-                  </span>
-                  <span className="text-xs text-neutral-500">
-                    {cs.products.length} linked products
-                  </span>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`rounded px-2 py-0.5 text-[11px] font-semibold ${
+                        cs.isPublished
+                          ? "border border-orange-500/30 bg-orange-500/15 text-orange-400"
+                          : "bg-neutral-800 text-neutral-400"
+                      }`}
+                    >
+                      {cs.isPublished ? "PUBLISHED" : "DRAFT"}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void handleToggleFeatured(cs)}
+                      title="切換是否於首頁精選展示"
+                      className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] font-semibold transition-colors ${
+                        cs.isFeatured
+                          ? "border-orange-500/40 bg-orange-500/20 text-orange-300"
+                          : "border-neutral-800 bg-neutral-950 text-neutral-500 hover:border-orange-500/40 hover:text-orange-300"
+                      }`}
+                    >
+                      <Star
+                        className={`h-3 w-3 ${cs.isFeatured ? "fill-current" : ""}`}
+                      />
+                      <span>{cs.isFeatured ? "首頁精選" : "設為精選"}</span>
+                    </button>
+                  </div>
+                  <div className="flex items-center gap-2 text-xs text-neutral-500">
+                    <span className="font-mono">
+                      {cs.isFeatured ? `第 ${cs.sortOrder} 位` : "—"}
+                    </span>
+                    <span>·</span>
+                    <span>{cs.products.length} linked products</span>
+                  </div>
                 </div>
                 <h3 className="mt-3 text-base font-semibold text-white">{cs.titleEn}</h3>
                 {cs.titleZh && <p className="mt-0.5 text-xs text-neutral-400">{cs.titleZh}</p>}
@@ -577,15 +665,68 @@ export default function AdminCasesPage() {
                 )}
               </div>
 
-              <label className="flex items-center gap-2 text-xs font-medium text-neutral-200">
-                <input
-                  type="checkbox"
-                  checked={form.isPublished}
-                  onChange={(e) => setForm({ ...form, isPublished: e.target.checked })}
-                  className="accent-orange-500"
-                />
-                <span>公開發布到網站 / Publish on Public Website</span>
-              </label>
+              <div className="grid gap-4 rounded-lg border border-neutral-800 bg-neutral-950 p-4 sm:grid-cols-2 sm:items-center">
+                <div className="space-y-2.5">
+                  <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-neutral-200">
+                    <input
+                      type="checkbox"
+                      checked={form.isPublished}
+                      onChange={(e) => setForm({ ...form, isPublished: e.target.checked })}
+                      className="h-4 w-4 accent-orange-500"
+                    />
+                    <span>公開發布到網站 / Publish on Public Website</span>
+                  </label>
+                  <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-neutral-200">
+                    <input
+                      type="checkbox"
+                      checked={form.isFeatured}
+                      onChange={(e) => {
+                        const checked = e.target.checked;
+                        const currentNum = Number.parseInt(form.sortOrder, 10);
+                        const validOrder =
+                          currentNum >= 1 && currentNum <= MAX_FEATURED_CASES
+                            ? String(currentNum)
+                            : String(Math.min(MAX_FEATURED_CASES, featuredCount + 1));
+                        setForm({
+                          ...form,
+                          isFeatured: checked,
+                          sortOrder: checked ? validOrder : "100",
+                        });
+                      }}
+                      className="h-4 w-4 accent-orange-500"
+                    />
+                    <span>★ 設為首頁精選案例（最多 {MAX_FEATURED_CASES} 個）</span>
+                  </label>
+                </div>
+                <div className="flex items-center justify-between gap-3 sm:justify-end">
+                  <label className="text-xs font-medium text-neutral-300">
+                    顯示次序 (1–{MAX_FEATURED_CASES})
+                  </label>
+                  <select
+                    disabled={!form.isFeatured}
+                    value={
+                      form.isFeatured
+                        ? Number.parseInt(form.sortOrder, 10) >= 1 &&
+                          Number.parseInt(form.sortOrder, 10) <= MAX_FEATURED_CASES
+                          ? form.sortOrder
+                          : "1"
+                        : ""
+                    }
+                    onChange={(e) => setForm({ ...form, sortOrder: e.target.value })}
+                    className="w-36 rounded-md border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-sm text-white focus:border-orange-500 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {!form.isFeatured ? (
+                      <option value="">需先勾選首頁精選</option>
+                    ) : (
+                      FEATURED_CASE_ORDER_OPTIONS.map((num) => (
+                        <option key={num} value={String(num)}>
+                          第 {num} 位
+                        </option>
+                      ))
+                    )}
+                  </select>
+                </div>
+              </div>
 
               <div className="flex justify-end gap-2 pt-2">
                 <button

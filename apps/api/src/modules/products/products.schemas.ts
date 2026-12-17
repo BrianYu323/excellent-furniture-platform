@@ -55,6 +55,8 @@ export const CreateProductSchema = z.object({
   unit: z.string().trim().min(1).max(40).default("no."),
   unitPriceCents: z.number().int("unitPriceCents must be an integer").min(0),
   status: ProductStatusSchema.default("DRAFT"),
+  isFeatured: z.boolean().default(false),
+  sortOrder: z.coerce.number().int().min(0).max(99999).default(100),
 });
 
 export type CreateProductInput = z.infer<typeof CreateProductSchema>;
@@ -83,6 +85,8 @@ export const UpdateProductSchema = z.object({
   unit: z.string().trim().min(1).max(40).optional(),
   unitPriceCents: z.number().int("unitPriceCents must be an integer").min(0).optional(),
   status: ProductStatusSchema.optional(),
+  isFeatured: z.boolean().optional(),
+  sortOrder: z.coerce.number().int().min(0).max(99999).optional(),
 });
 
 export type UpdateProductInput = z.infer<typeof UpdateProductSchema>;

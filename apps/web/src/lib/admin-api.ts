@@ -162,6 +162,8 @@ export interface AdminProductPayload {
   unit?: string;
   unitPriceCents: number;
   status?: ProductStatus;
+  isFeatured?: boolean;
+  sortOrder?: number;
 }
 
 export interface AdminCasePayload {
@@ -176,6 +178,8 @@ export interface AdminCasePayload {
   summaryZh?: string | null;
   coverImageKey?: string | null;
   isPublished?: boolean;
+  isFeatured?: boolean;
+  sortOrder?: number;
   productIds?: string[];
 }
 

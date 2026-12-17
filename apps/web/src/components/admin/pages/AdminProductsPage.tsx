@@ -53,6 +53,8 @@ interface ProductFormState {
   unit: string;
   priceHkd: string;
   status: ProductStatus;
+  isFeatured: boolean;
+  sortOrder: string;
 }
 
 const EMPTY_FORM: ProductFormState = {
@@ -71,7 +73,15 @@ const EMPTY_FORM: ProductFormState = {
   unit: "no.",
   priceHkd: "",
   status: "ACTIVE",
+  isFeatured: false,
+  sortOrder: "100",
 };
+
+const MAX_FEATURED_PRODUCTS = 10;
+const FEATURED_PRODUCT_ORDER_OPTIONS = Array.from(
+  { length: MAX_FEATURED_PRODUCTS },
+  (_, index) => index + 1,
+);
 
 function parsePositiveIntOrNull(raw: string): number | null | "invalid" {
   const trimmed = raw.trim();
@@ -181,6 +191,8 @@ export default function AdminProductsPage() {
         unit: draft.suggestedUnit ?? "no.",
         priceHkd: "",
         status: "DRAFT",
+        isFeatured: false,
+        sortOrder: "100",
       });
       setPendingFiles([]);
       setModalOpen(true);
@@ -264,6 +276,8 @@ export default function AdminProductsPage() {
       unit: product.unit,
       priceHkd: centsToHkdInput(product.unitPriceCents),
       status: product.status,
+      isFeatured: Boolean(product.isFeatured),
+      sortOrder: String(product.sortOrder ?? 100),
     });
     setPendingFiles([]);
     setError(null);
@@ -289,6 +303,22 @@ export default function AdminProductsPage() {
       return;
     }
 
+    const trimmedOrder = form.sortOrder.trim();
+    let parsedOrder = 100;
+    if (form.isFeatured) {
+      parsedOrder = /^\d+$/.test(trimmedOrder) ? Number.parseInt(trimmedOrder, 10) : NaN;
+      if (
+        !Number.isSafeInteger(parsedOrder) ||
+        parsedOrder < 1 ||
+        parsedOrder > MAX_FEATURED_PRODUCTS
+      ) {
+        setError(
+          `顯示次序必須為 1 至 ${MAX_FEATURED_PRODUCTS} / Sort order must be between 1 and ${MAX_FEATURED_PRODUCTS}.`,
+        );
+        return;
+      }
+    }
+
     setSaving(true);
     try {
       const payload = {
@@ -307,6 +337,8 @@ export default function AdminProductsPage() {
         unit: form.unit.trim() || "no.",
         unitPriceCents,
         status: form.status,
+        isFeatured: form.isFeatured,
+        sortOrder: parsedOrder,
       };
 
       let saved = editingProduct
@@ -371,6 +403,45 @@ export default function AdminProductsPage() {
     }
   }
 
+  const featuredCount = products.filter((item) => item.isFeatured).length;
+
+  async function handleToggleFeatured(product: ProductDto) {
+    setError(null);
+    setNotice(null);
+
+    const nextFeatured = !product.isFeatured;
+    if (nextFeatured && featuredCount >= MAX_FEATURED_PRODUCTS) {
+      setError(
+        `首頁精選產品最多只可選擇 ${MAX_FEATURED_PRODUCTS} 個，請先取消其中一個再設定。`,
+      );
+      return;
+    }
+
+    const nextSortOrder = nextFeatured
+      ? product.sortOrder >= 1 && product.sortOrder <= MAX_FEATURED_PRODUCTS
+        ? product.sortOrder
+        : Math.min(MAX_FEATURED_PRODUCTS, featuredCount + 1)
+      : 100;
+
+    try {
+      const updated = await adminUpdateProduct(product.id, {
+        isFeatured: nextFeatured,
+        sortOrder: nextSortOrder,
+      });
+      setProducts((prev) =>
+        prev.map((item) => (item.id === product.id ? updated : item)),
+      );
+      setNotice(
+        updated.isFeatured
+          ? `已將 ${updated.sku} 設為首頁精選產品（第 ${updated.sortOrder} 位）`
+          : `已取消 ${updated.sku} 的首頁精選標記`,
+      );
+      await loadProducts();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to update featured flag");
+    }
+  }
+
   async function handleSetCover(key: string) {
     if (!editingProduct) return;
     setError(null);
@@ -388,7 +459,7 @@ export default function AdminProductsPage() {
     <AdminShell
       titleZh="產品管理"
       titleEn="Products"
-      subtitle={`共 ${total} 項產品 · 單價請直接輸入港幣（HK$），系統會自動轉為整數港仙儲存`}
+      subtitle={`共 ${total} 項產品 · 首頁精選輪播：${featuredCount} / ${MAX_FEATURED_PRODUCTS}（數字 1–${MAX_FEATURED_PRODUCTS}）· 單價請直接輸入港幣`}
       actions={
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -482,6 +553,7 @@ export default function AdminProductsPage() {
                 <th className="px-4 py-3">產品名稱 / Title</th>
                 <th className="px-4 py-3">分類 / Category</th>
                 <th className="px-4 py-3">單價 / Price</th>
+                <th className="px-4 py-3">首頁展示 &amp; 次序</th>
                 <th className="px-4 py-3">狀態 / Status</th>
                 <th className="px-4 py-3 text-right">操作 / Actions</th>
               </tr>
@@ -502,6 +574,28 @@ export default function AdminProductsPage() {
                     <span className="ml-1 text-xs font-normal text-neutral-400">
                       / {product.unit}
                     </span>
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void handleToggleFeatured(product)}
+                        title="切換是否於首頁精選展示"
+                        className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] font-semibold transition-colors ${
+                          product.isFeatured
+                            ? "border-orange-500/40 bg-orange-500/20 text-orange-300"
+                            : "border-neutral-800 bg-neutral-950 text-neutral-500 hover:border-orange-500/40 hover:text-orange-300"
+                        }`}
+                      >
+                        <Star
+                          className={`h-3 w-3 ${product.isFeatured ? "fill-current" : ""}`}
+                        />
+                        <span>{product.isFeatured ? "首頁精選" : "設為精選"}</span>
+                      </button>
+                      <span className="font-mono text-[11px] text-neutral-400">
+                        {product.isFeatured ? `第 ${product.sortOrder} 位` : "—"}
+                      </span>
+                    </div>
                   </td>
                   <td className="px-4 py-3">
                     <span
@@ -777,6 +871,61 @@ export default function AdminProductsPage() {
                   onChange={(e) => setForm({ ...form, descriptionZh: e.target.value })}
                   className="mt-1 w-full rounded-md border border-neutral-700 bg-neutral-950 px-3 py-2 text-sm text-white focus:border-orange-500 focus:outline-none"
                 />
+              </div>
+
+              {/* Home Featured & Display Order */}
+              <div className="grid gap-4 rounded-lg border border-neutral-800 bg-neutral-950 p-4 sm:grid-cols-2 sm:items-center">
+                <label className="flex cursor-pointer items-center gap-2.5 text-xs font-medium text-neutral-200">
+                  <input
+                    type="checkbox"
+                    checked={form.isFeatured}
+                    onChange={(e) => {
+                      const checked = e.target.checked;
+                      const currentNum = Number.parseInt(form.sortOrder, 10);
+                      const validOrder =
+                        currentNum >= 1 && currentNum <= MAX_FEATURED_PRODUCTS
+                          ? String(currentNum)
+                          : String(Math.min(MAX_FEATURED_PRODUCTS, featuredCount + 1));
+                      setForm({
+                        ...form,
+                        isFeatured: checked,
+                        sortOrder: checked ? validOrder : "100",
+                      });
+                    }}
+                    className="h-4 w-4 accent-orange-500"
+                  />
+                  <span>
+                    ★ 設為首頁精選產品（最多 {MAX_FEATURED_PRODUCTS} 個）
+                  </span>
+                </label>
+                <div className="flex items-center justify-between gap-3 sm:justify-end">
+                  <label className="text-xs font-medium text-neutral-300">
+                    顯示次序 (1–{MAX_FEATURED_PRODUCTS})
+                  </label>
+                  <select
+                    disabled={!form.isFeatured}
+                    value={
+                      form.isFeatured
+                        ? Number.parseInt(form.sortOrder, 10) >= 1 &&
+                          Number.parseInt(form.sortOrder, 10) <= MAX_FEATURED_PRODUCTS
+                          ? form.sortOrder
+                          : "1"
+                        : ""
+                    }
+                    onChange={(e) => setForm({ ...form, sortOrder: e.target.value })}
+                    className="w-36 rounded-md border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-sm text-white focus:border-orange-500 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {!form.isFeatured ? (
+                      <option value="">需先勾選首頁精選</option>
+                    ) : (
+                      FEATURED_PRODUCT_ORDER_OPTIONS.map((num) => (
+                        <option key={num} value={String(num)}>
+                          第 {num} 位
+                        </option>
+                      ))
+                    )}
+                  </select>
+                </div>
               </div>
 
               {/* Images Section */}

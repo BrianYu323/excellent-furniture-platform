@@ -12,8 +12,8 @@ import {
   Truck,
 } from "lucide-react";
 import { DEFAULT_COMPANY_PROFILE } from "@repo/shared";
-import type { CaseDto, PaginatedResponse, ProductDto } from "@/lib/api";
-import { t, type SiteLocale } from "@/lib/i18n";
+import type { SiteLocale } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import {
   COMPANY_FAX,
   HOME_FAQS,
@@ -22,8 +22,6 @@ import {
   buildWebSiteJsonLd,
 } from "@/lib/seo";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { ProductCard } from "@/components/public/ProductCard";
-import { CaseCard } from "@/components/public/CaseCard";
 import { CategoryIcon } from "@/components/public/CategoryIcon";
 
 interface FallbackCategory {
@@ -114,24 +112,9 @@ const VALUE_PROPOSITIONS = [
   },
 ];
 
-export interface HomeViewProps {
-  locale: SiteLocale;
-  categories: string[];
-  featuredProducts: PaginatedResponse<ProductDto>;
-  featuredCases: PaginatedResponse<CaseDto>;
-}
-
-export function HomeView({
-  locale,
-  categories,
-  featuredProducts,
-  featuredCases,
-}: HomeViewProps) {
-
-  const hasLiveCategories = categories.length > 0;
-
+export function HomeHeroSection({ locale }: { locale: SiteLocale }) {
   return (
-    <div>
+    <>
       <JsonLd data={buildOrganizationJsonLd()} />
       <JsonLd data={buildWebSiteJsonLd()} />
       <JsonLd data={buildFaqJsonLd()} />
@@ -300,88 +283,21 @@ export function HomeView({
           </div>
         </div>
       </section>
+    </>
+  );
+}
 
-      {/* Section 2: Featured Case Studies (Moved Up) */}
-      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-16">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div>
-            <p className="text-xs font-semibold tracking-wider text-orange-400 uppercase">
-              {t(locale, "項目實績", "Featured Projects")}
-            </p>
-            <h2 className="mt-1.5 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
-              {t(locale, "香港寫字樓完工工程案例", "Completed Hong Kong Office Installations")}
-            </h2>
-          </div>
-          <a
-            href="/cases"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-orange-400 hover:text-orange-300"
-          >
-            <span>{t(locale, "查看所有項目", "All Case Studies")}</span>
-            <ArrowRight className="h-4 w-4" />
-          </a>
-        </div>
+export function HomeLowerSections({
+  locale,
+  categories,
+}: {
+  locale: SiteLocale;
+  categories: string[];
+}) {
+  const hasLiveCategories = categories.length > 0;
 
-        {featuredCases.items.length > 0 ? (
-          <div className="mt-8 grid gap-6 md:grid-cols-3">
-            {featuredCases.items.map((caseItem) => (
-              <CaseCard key={caseItem.id} caseItem={caseItem} locale={locale} />
-            ))}
-          </div>
-        ) : (
-          <div className="mt-8 rounded-lg border border-dashed border-neutral-800 bg-neutral-900 p-8 text-center">
-            <Building2 className="mx-auto h-9 w-9 text-orange-400" />
-            <h3 className="mt-3 text-base font-semibold text-white">
-              {t(locale, "過往寫字樓工程案例準備中", "Project Portfolio Updating")}
-            </h3>
-            <p className="mx-auto mt-1.5 max-w-xl text-sm text-neutral-400">
-              {t(
-                locale,
-                "我們正在整理最新香港寫字樓實景照片及參考資料，歡迎聯絡我們索取報價或預約參觀。",
-                "Our published project showcase is currently being updated. Contact our team to request reference photos, material samples, or a site visit in Hong Kong.",
-              )}
-            </p>
-            <a
-              href="/contact"
-              className="mt-5 inline-flex items-center gap-1.5 rounded-md bg-orange-500 px-4 py-2 text-sm font-semibold text-neutral-950 hover:bg-orange-400"
-            >
-              <span>{t(locale, "聯絡我們預約查詢", "Request Portfolio & Quote")}</span>
-              <ArrowRight className="h-4 w-4" />
-            </a>
-          </div>
-        )}
-      </section>
-
-      {/* Section 3: Featured Products (Moved Up) */}
-      {featuredProducts.items.length > 0 && (
-        <section className="border-y border-neutral-800 bg-neutral-900/40 py-14 lg:py-16">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-              <div>
-                <p className="text-xs font-semibold tracking-wider text-orange-400 uppercase">
-                  {t(locale, "精選產品", "Featured Specifications")}
-                </p>
-                <h2 className="mt-1.5 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
-                  {t(locale, "熱門商業辦公家俬系列", "Ready-to-Quote Commercial Range")}
-                </h2>
-              </div>
-              <a
-                href="/products"
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-orange-400 hover:text-orange-300"
-              >
-                <span>{t(locale, "瀏覽全部目錄", "Full Catalog")}</span>
-                <ArrowRight className="h-4 w-4" />
-              </a>
-            </div>
-
-            <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-              {featuredProducts.items.map((product) => (
-                <ProductCard key={product.id} product={product} locale={locale} />
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
+  return (
+    <>
       {/* Section 4: Core Categories */}
       <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-16">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
@@ -649,6 +565,6 @@ export function HomeView({
           </div>
         </div>
       </section>
-    </div>
+    </>
   );
 }

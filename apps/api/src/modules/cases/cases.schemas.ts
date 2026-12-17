@@ -49,6 +49,8 @@ export const CreateCaseSchema = z.object({
   summaryEn: optionalNullableString,
   summaryZh: optionalNullableString,
   isPublished: z.boolean().default(false),
+  isFeatured: z.boolean().default(false),
+  sortOrder: z.coerce.number().int().min(0).max(99999).default(100),
   productIds: z.array(z.string().trim().min(1)).default([]),
 });
 
@@ -72,6 +74,8 @@ export const UpdateCaseSchema = z.object({
   summaryZh: optionalNullableString,
   coverImageKey: optionalNullableString,
   isPublished: z.boolean().optional(),
+  isFeatured: z.boolean().optional(),
+  sortOrder: z.coerce.number().int().min(0).max(99999).optional(),
   productIds: z.array(z.string().trim().min(1)).optional(),
 });
 
